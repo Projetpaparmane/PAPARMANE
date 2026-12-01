@@ -43,6 +43,12 @@ if [[ -n "${GSC_SERVICE_ACCOUNT_JSON:-}" ]]; then
   export GSC_CREDENTIALS_PATH="$file"
 fi
 
+# Poste local : clé rangée à l'emplacement par défaut, hors du dépôt.
+default_key="${XDG_CONFIG_HOME:-$HOME/.config}/mcp-gsc/service_account.json"
+if [[ -z "${GSC_CREDENTIALS_PATH:-}" && -f "$default_key" ]]; then
+  export GSC_CREDENTIALS_PATH="$default_key"
+fi
+
 if [[ -z "${GSC_CREDENTIALS_PATH:-}" ]]; then
   echo "search-console : aucun identifiant. Renseigne GSC_SERVICE_ACCOUNT_JSON ou GSC_CREDENTIALS_PATH (voir .claude/mcp/README.md)." >&2
   exit 1
