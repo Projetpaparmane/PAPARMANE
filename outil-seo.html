@@ -446,6 +446,8 @@ const API = location.protocol === "file:"
   : "/api/audit";
 const MAX_AUDIT_PAGES = 1000;
 const CRAWL_WORKERS = 5;
+// Liens internes hors plan de site vérifiés un par un (les plus répandus d'abord).
+const MAX_LINK_CHECKS = 150;
 const $ = s => document.querySelector(s);
 // L'apostrophe DOIT être échappée : les liens du rapport utilisent des attributs
 // en apostrophes. Sans ça, une adresse comme /l'hebergement/ casse la ligne — et
@@ -895,20 +897,34 @@ async function runAudit(){
     // URL. Dans ce cas, continuer créerait un faux audit très convaincant.
     pages.sort((a,b)=>(a.url||"").localeCompare(b.url||""));
     const auditBarrier=detectAuditBarrier(pages);
-    let linkResults=[], externalLinkResults=[];
+    let linkResults=[], externalLinkResults=[], linksUnchecked=[];
     if(auditBarrier){
       log("⚠ Audit interrompu : "+auditBarrier.reason+" ("+auditBarrier.count+"/"+auditBarrier.total+" pages).", "warnl");
       setBar(90);
     }else{
       const crawled = new Set(pages.map(p=>(p.finalUrl||p.url).replace(/\/$/,"")));
-      const linkTargets = [...new Set(pages.flatMap(p=>p.links||[]))]
-        .filter(l=>!crawled.has(l.replace(/\/$/,""))).sort((a,b)=>a.localeCompare(b)).slice(0,quick?0:45);
-      log("Vérification de "+linkTargets.length+" liens internes…");
-      for(let i=0;i<linkTargets.length;i+=15){
-        const {results} = await api({mode:"verify"},{urls:linkTargets.slice(i,i+15)});
-        linkResults.push(...results);
-        setBar(70+20*Math.min(1,(i+15)/Math.max(1,linkTargets.length)));
-      }
+      // Liens internes hors plan de site : les plus répandus d'abord (un lien
+      // du menu ou du pied de page brisé touche toutes les pages), au plus
+      // MAX_LINK_CHECKS. Ceux qui dépassent le plafond sont comptés et nommés
+      // dans le rapport, jamais passés sous silence.
+      const linkSpread=new Map();
+      for(const p of pages) for(const l of new Set(p.links||[])) if(!crawled.has(l.replace(/\/$/,""))) linkSpread.set(l,(linkSpread.get(l)||0)+1);
+      const allTargets=[...linkSpread.keys()].sort((a,b)=>linkSpread.get(b)-linkSpread.get(a)||a.localeCompare(b));
+      const linkTargets = allTargets.slice(0,quick?0:MAX_LINK_CHECKS);
+      linksUnchecked=quick?[]:allTargets.slice(MAX_LINK_CHECKS);
+      log("Vérification de "+plur(linkTargets.length,"lien interne","liens internes")+(linksUnchecked.length?" (les plus répandus ; "+linksUnchecked.length+" au-delà du plafond)":"")+"…");
+      const batches=[]; for(let i=0;i<linkTargets.length;i+=15) batches.push(linkTargets.slice(i,i+15));
+      let batchesDone=0;
+      // Trois lots à la fois : chacun a son propre budget côté serveur.
+      await Promise.all(Array.from({length:Math.min(3,batches.length)},async()=>{
+        while(batches.length){
+          const batch=batches.shift();
+          try{ const {results}=await api({mode:"verify"},{urls:batch}); linkResults.push(...results); }
+          // Lot perdu (réseau, fonction) : liens « non vérifiés », pas « brisés ».
+          catch(e){ linkResults.push(...batch.map(url=>({url,status:0,finalUrl:url,redirected:false,error:"api-error"}))); }
+          batchesDone++; setBar(70+20*Math.min(1,batchesDone*15/Math.max(1,linkTargets.length)));
+        }
+      }));
       // Liens vers d'autres sites : un lien mort vers un partenaire ou une source
       // nuit à la crédibilité. Au plus 60, avec les pages qui les portent.
       const externalMap=new Map();
@@ -982,7 +998,7 @@ async function runAudit(){
     }
     log("Compilation du rapport…");
 
-    const model = buildModel(origin, disc, pages, linkResults, llmsLinkResults, {clientName,contactName,targetKeywords,auditBarrier,externalLinkResults,quick});
+    const model = buildModel(origin, disc, pages, linkResults, llmsLinkResults, {clientName,contactName,targetKeywords,auditBarrier,externalLinkResults,linksUnchecked,quick});
     model.watch=await withTimeout(watchPromise,5000,null);
     let history=[];
     try{ history=JSON.parse(localStorage.getItem("pap_audits_"+new URL(origin).hostname)||"[]"); if(!Array.isArray(history)) history=[]; }catch{ history=[]; }
@@ -1281,7 +1297,9 @@ function buildModel(origin, disc, pagesAll, linkResults, llmsLinkResults, option
   const altExample=_clientForAlt&&_cityForAlt?"« L'équipe de "+esc(_clientForAlt)+" devant ses locaux à "+esc(_cityForAlt)+" »":_clientForAlt?"« L'équipe de "+esc(_clientForAlt)+" au travail »":_cityForAlt?"« Vitrine du commerce, rue principale à "+esc(_cityForAlt)+" »":"« Technicienne au travail dans l'atelier »";
 
   // ---- Doublons titres / descriptions ----
-  const groupBy=(key)=>{ const m={}; for(const p of pages){ const v=p[key]; if(!v)continue; (m[v]??=[]).push(p);} return Object.values(m).filter(g=>g.length>1); };
+  // « Accueil | Studio » et « accueil |  studio » sont le même titre pour Google :
+  // casse et espaces ne distinguent pas deux pages.
+  const groupBy=(key)=>{ const m={}; for(const p of pages){ const v=String(p[key]||"").replace(/\s+/g," ").trim().toLocaleLowerCase("fr-CA"); if(!v)continue; (m[v]??=[]).push(p);} return Object.values(m).filter(g=>g.length>1); };
   const dupT = groupBy("title"), dupD = groupBy("desc");
   // Un seul constat par type de doublon : « 2 groupes de pages partagent un
   // même titre », chaque groupe listé, plutôt que deux constats identiques.
@@ -1407,10 +1425,13 @@ function buildModel(origin, disc, pagesAll, linkResults, llmsLinkResults, option
   // Les pages non relues (délai, réseau) ont leur propre avertissement « score
   // provisoire » : elles ne sont pas une preuve de page morte.
   const provenDeadPages=deadPages.filter(p=>!p.transient);
-  if(provenDeadPages.length) issues.push({sev:"crit",cat:"liens",title:provenDeadPages.length>1?provenDeadPages.length+" pages du sitemap sont inaccessibles":"1 page du sitemap est inaccessible",
-    body:"Ces pages sont annoncées à Google dans le plan de site, mais renvoient une erreur.",
+  // Sans plan de site, les pages viennent de l'exploration des liens : le
+  // constat ne parle alors pas d'un sitemap qui n'existe pas.
+  const deadSource=disc.sitemapFound?"du plan de site":"liées depuis le site";
+  if(provenDeadPages.length) issues.push({sev:"crit",cat:"liens",title:provenDeadPages.length>1?provenDeadPages.length+" pages "+deadSource+" sont inaccessibles":"1 page "+deadSource+" est inaccessible",
+    body:disc.sitemapFound?"Ces pages sont annoncées à Google dans le plan de site, mais renvoient une erreur.":"Des liens du site mènent à ces pages, mais elles renvoient une erreur : les visiteurs et Google arrivent dans une impasse.",
     where:provenDeadPages.map(p=>"<code>"+esc(sh(p.url))+"</code> — erreur "+(p.status||"réseau")),
-    steps:["Vérifier si la page a été supprimée ou renommée.","Si supprimée : la retirer du sitemap et rediriger l'ancienne adresse.","Si renommée : mettre à jour le sitemap."],
+    steps:disc.sitemapFound?["Vérifier si la page a été supprimée ou renommée.","Si supprimée : la retirer du sitemap et rediriger l'ancienne adresse.","Si renommée : mettre à jour le sitemap."]:["Vérifier si la page a été supprimée ou renommée.","Corriger ou retirer les liens qui y mènent.","Si l'adresse a changé : créer une redirection permanente (301) vers la nouvelle."],
     effort:"variable", gain:"élevé"});
   if(dead.length) issues.push({sev:"crit",cat:"liens",title:dead.length+" lien(s) interne(s) brisé(s)",
     body:"Des liens du site mènent vers des pages qui n'existent plus : mauvaise expérience visiteur et signal négatif pour Google.",
@@ -1421,6 +1442,11 @@ function buildModel(origin, disc, pagesAll, linkResults, llmsLinkResults, option
     body:"Le serveur a refusé ou retardé la vérification (pare-feu, limite de requêtes ou délai dépassé). Ces liens ne sont pas comptés comme brisés : à contrôler à la main.",
     where:unverifiable.slice(0,15).map(r=>"<code>"+esc(sh(r.url))+"</code> — "+(r.status?"réponse "+r.status:"délai dépassé")),
     steps:["Ouvrir chaque lien dans un navigateur.","S'il fonctionne, rien à faire; sinon, le corriger comme un lien brisé."],effort:"5 min",gain:"fiabilité de la mesure"});
+  const linksUnchecked=options.linksUnchecked||[];
+  if(linksUnchecked.length) issues.push({sev:"info",cat:"liens",title:plur(linksUnchecked.length,"lien interne n'a pas été vérifié","liens internes n'ont pas été vérifiés")+" (plafond de "+MAX_LINK_CHECKS+" atteint)",
+    body:"Le site contient plus de liens internes hors plan de site que l'audit n'en vérifie en une fois. Les "+MAX_LINK_CHECKS+" liens présents sur le plus grand nombre de pages ont été contrôlés en priorité ; ceux-ci, présents sur moins de pages, ne l'ont pas été. Ils ne comptent ni comme brisés ni comme valides.",
+    where:linksUnchecked.slice(0,15).map(u=>"<code>"+esc(sh(u))+"</code>").concat(linksUnchecked.length>15?["… et "+(linksUnchecked.length-15)+" autre(s)"]:[]),
+    steps:["Ajouter ces pages au plan de site si elles doivent être trouvées dans Google : elles seront alors auditées.","Sinon, en contrôler quelques-unes à la main ou avec un explorateur complet."],effort:"10 min",gain:"fiabilité de la mesure"});
   if(redir.length) issues.push({sev:"info",cat:"liens",title:redir.length+" lien(s) interne(s) passent par une redirection",
     body:"Pas bloquant, mais chaque redirection ralentit la navigation et dilue un peu le « jus SEO ». Mieux vaut pointer directement vers l'adresse finale.",
     where:redir.slice(0,8).map(r=>"<code>"+esc(sh(r.url))+"</code> ⤳ <code>"+esc(sh(r.finalUrl))+"</code>"),
@@ -2161,7 +2187,24 @@ function buildModel(origin, disc, pagesAll, linkResults, llmsLinkResults, option
     wins.push(["Les quatre adresses mènent au même endroit","http, https, avec et sans www arrivent à "+variantsCheck.target+"."]);
   }
   const insecureVariant=variantsCheck.lines.some(l=>l.insecure);
-  if(pages.every(p=>p.https)&&!insecureVariant) wins.push(["Site sécurisé (HTTPS)","exigé par Google."]);
+  // ---- Contenu mixte (ressources http:// sur des pages https://) ----
+  const mixedActivePages=pages.filter(p=>p.mixedContent?.active?.length);
+  const mixedPassivePages=pages.filter(p=>p.mixedContent?.passive?.length);
+  const mixedPages=pages.filter(p=>p.mixedContent?.active?.length||p.mixedContent?.passive?.length);
+  if(mixedPages.length){
+    const mixedLine=p=>{ const all=[...(p.mixedContent.active||[]).map(u=>({u,a:true})),...(p.mixedContent.passive||[]).map(u=>({u,a:false}))];
+      return "<a href='"+esc(p.url)+"' target='_blank'>"+esc(sh(p.url))+"</a> — "+all.slice(0,3).map(x=>"<code>"+esc(x.u.slice(0,110))+"</code>"+(x.a?" <b>(bloqué)</b>":"")).join(", ")+(all.length>3?" …":""); };
+    issues.push({sev:mixedActivePages.length?"crit":"warn",cat:"fondations",
+      title:mixedActivePages.length?plur(mixedActivePages.length,"page sécurisée charge","pages sécurisées chargent")+" des scripts ou styles non sécurisés (bloqués par les navigateurs)":plur(mixedPassivePages.length,"page sécurisée affiche","pages sécurisées affichent")+" des images non sécurisées (http://)",
+      body:mixedActivePages.length
+        ?"Ces pages sont en HTTPS mais demandent un script, une feuille de style, une iFrame ou un envoi de formulaire en <code>http://</code>. Chrome, Safari et Firefox <b>bloquent</b> ces ressources : une partie de la page peut ne plus s'afficher ou ne plus fonctionner, et le visiteur peut voir un avertissement de sécurité."
+        :"Ces pages sont en HTTPS mais affichent des images ou médias en <code>http://</code>. Le navigateur tente de les charger en https et, si c'est impossible, les bloque ; le cadenas peut aussi disparaître. Souvent un reste d'un ancien passage à HTTPS.",
+      where:mixedPages.slice(0,15).map(mixedLine),
+      steps:isWP?["Remplacer <code>http://</code> par <code>https://</code> dans les adresses listées (contenu de la page, widget ou réglage du thème).","Pour tout le site d'un coup : extension <b>Better Search Replace</b>, rechercher <code>http://"+esc(new URL(origin).hostname)+"</code> et remplacer par <code>https://"+esc(new URL(origin).hostname)+"</code> (faire une sauvegarde avant).","Vider le cache du site, puis relancer l'audit."]
+        :["Remplacer <code>http://</code> par <code>https://</code> dans les adresses listées.","Si la ressource n'existe pas en https, l'héberger sur le site ou la retirer.","Relancer l'audit pour confirmer."],
+      effort:mixedPages.length>5?"30 min (remplacement global)":"~5 min / page",gain:mixedActivePages.length?"élevé (sécurité + affichage)":"moyen (confiance)"});
+  }
+  if(pages.every(p=>p.https)&&!insecureVariant&&!mixedPages.length) wins.push(["Site sécurisé (HTTPS)","exigé par Google, sans contenu mixte."]);
   if(noViewport.length===0) wins.push(["Adapté au mobile","balise viewport présente partout."]);
   if(pages.every(p=>p.lang)) wins.push(["Langue déclarée",(pages[0].lang||"")+" — bon signal local."]);
   if(disc.sitemapFound) wins.push(["Plan de site présent",(disc.sitemapUrl?sh(disc.sitemapUrl)+" — ":"")+"Google découvre facilement les pages."]);
@@ -2171,7 +2214,7 @@ function buildModel(origin, disc, pagesAll, linkResults, llmsLinkResults, option
   const liveKeys=new Set(pages.map(p=>String(p.finalUrl||p.url).replace(/\/$/,"")));
   const linksViaCrawl=new Set(pages.flatMap(p=>p.links||[]).map(l=>String(l).replace(/\/$/,"")).filter(l=>liveKeys.has(l))).size;
   const linksConfirmed=linksViaCrawl+linkResults.length-unverifiable.length;
-  if(dead.length===0&&linksConfirmed>0) wins.push(["Aucun lien interne brisé",linksConfirmed+" liens vérifiés"+(linksViaCrawl?" (dont "+linksViaCrawl+" par l'exploration des pages)":"")+"."]);
+  if(dead.length===0&&linksConfirmed>0) wins.push(["Aucun lien interne brisé",linksConfirmed+" liens vérifiés"+(linksViaCrawl?" (dont "+linksViaCrawl+" par l'exploration des pages)":"")+(linksUnchecked.length?" · "+plur(linksUnchecked.length,"lien au-delà du plafond non vérifié","liens au-delà du plafond non vérifiés"):"")+"."]);
   if(preciseIdentity.length) wins.push(["Identité d'entreprise précise",preciseIdentity.slice(0,3).join(", ")+" — le type le plus précis possible, c'est exactement ce que Google attend."]);
   if(disc.notFound?.correct) wins.push(["Page 404 correcte","une adresse inventée renvoie bien « page introuvable »."]);
   if(deadPages.length===0) wins.push(["Toutes les pages répondent",pages.length+"/"+pagesAll.length+" en code 200."]);

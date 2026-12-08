@@ -131,6 +131,34 @@ function decodeBody(buffer, contentType) {
 }
 
 const MAX_REDIRECTS = 6;
+// Plafond de lecture d'une réponse : une page de plusieurs centaines de Mo (ou
+// un fichier servi sans fin) épuisait la mémoire de la fonction. 5 Mo couvrent
+// largement le HTML d'une vraie page et les gros plans de site.
+const MAX_BODY_BYTES = 5 * 1024 * 1024;
+
+async function readCapped(res, limit = MAX_BODY_BYTES) {
+  if (!res.body) return { bytes: new Uint8Array(await res.arrayBuffer()), truncated: false };
+  const reader = res.body.getReader();
+  const chunks = [];
+  let size = 0, truncated = false;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (size + value.length > limit) {
+      chunks.push(value.subarray(0, limit - size));
+      size = limit;
+      truncated = true;
+      reader.cancel().catch(() => {});
+      break;
+    }
+    chunks.push(value);
+    size += value.length;
+  }
+  const bytes = new Uint8Array(size);
+  let at = 0;
+  for (const chunk of chunks) { bytes.set(chunk, at); at += chunk.length; }
+  return { bytes, truncated };
+}
 
 async function grab(url, { asText = true, cacheBust = false, timeout = FETCH_TIMEOUT } = {}) {
   const ctrl = new AbortController();
@@ -165,13 +193,15 @@ async function grab(url, { asText = true, cacheBust = false, timeout = FETCH_TIM
       break;
     }
     const contentType = res.headers.get("content-type") || "";
-    const body = asText ? decodeBody(await res.arrayBuffer(), contentType) : "";
+    const read = asText ? await readCapped(res) : { bytes: new Uint8Array(0), truncated: false };
+    const body = asText ? decodeBody(read.bytes, contentType) : "";
     if (!asText) res.body?.cancel().catch(() => {});
     return {
       ok: true,
       status: res.status,
       finalUrl: current,
       body,
+      truncated: read.truncated,
       redirected: hops > 0,
       elapsedMs: Date.now() - startedAt,
       headers: {
@@ -639,7 +669,11 @@ function analyzePage(url, html, finalUrl, response = {}) {
   const contentHtml = usefulContentHtml(html);
   // Retours à la ligne et indentation ne comptent pas dans la longueur affichée par Google.
   const squash = value => value == null ? null : value.replace(/\s+/g, " ").trim();
-  const title = squash(one(/<title[^>]*>([\s\S]*?)<\/title>/i, head));
+  // Le <title> de la page est celui du <head> : une icône SVG porte aussi un
+  // <title> (« Facebook », « Menu ») qui ne doit jamais passer pour le titre SEO.
+  const headSection = head.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1]
+    ?? head.split(/<body\b/i)[0];
+  const title = squash(one(/<title[^>]*>([\s\S]*?)<\/title>/i, headSection.replace(/<svg\b[\s\S]*?<\/svg>/gi, " ")));
   // Balises <meta> lues attribut par attribut : les minificateurs retirent les
   // guillemets (name=description) et une apostrophe (« L'entreprise ») ne doit
   // pas couper la description.
@@ -877,6 +911,26 @@ function analyzePage(url, html, finalUrl, response = {}) {
         && !/\.(?:jpe?g|png|gif|svg|webp|avif|css|js|woff2?|ico)(?:\?|$)/i.test(h))
   )].slice(0, 40);
 
+  // Contenu mixte : une page HTTPS qui charge une ressource en http://. Les
+  // navigateurs BLOQUENT scripts, feuilles de style et iFrames (la page casse)
+  // et retirent le cadenas pour les images et médias. Un simple lien <a> vers
+  // une adresse http n'est pas du contenu mixte.
+  const mixedContent = { active: [], passive: [] };
+  if (/^https:/i.test(finalUrl)) {
+    const insecure = value => /^http:\/\//i.test(String(value || "").trim());
+    const pushUnique = (list, value) => { const v = String(value).trim().slice(0, 300); if (!list.includes(v) && list.length < 10) list.push(v); };
+    for (const m of html.matchAll(/<script\b[^>]*>/gi)) { const src = tagAttr(m[0], "src"); if (insecure(src)) pushUnique(mixedContent.active, src); }
+    for (const tag of linkTags) if (hasRel(tag, "stylesheet") && insecure(tagAttr(tag, "href"))) pushUnique(mixedContent.active, tagAttr(tag, "href"));
+    for (const m of dom.matchAll(/<(?:iframe|frame|object|embed)\b[^>]*>/gi)) { const src = tagAttr(m[0], "src") || tagAttr(m[0], "data"); if (insecure(src)) pushUnique(mixedContent.active, src); }
+    for (const m of dom.matchAll(/<(?:img|source|video|audio)\b[^>]*>/gi)) {
+      for (const attr of ["src", "data-src", "data-lazy-src", "poster"]) { const v = tagAttr(m[0], attr); if (insecure(v)) pushUnique(mixedContent.passive, v); }
+      const set = tagAttr(m[0], "srcset") || tagAttr(m[0], "data-srcset");
+      if (set) for (const part of set.split(",")) { const v = part.trim().split(/\s+/)[0]; if (insecure(v)) pushUnique(mixedContent.passive, v); }
+    }
+    // Formulaire qui envoie ses données en clair : le navigateur avertit le visiteur.
+    for (const m of dom.matchAll(/<form\b[^>]*>/gi)) { const action = tagAttr(m[0], "action"); if (insecure(action)) pushUnique(mixedContent.active, action); }
+  }
+
   const bodyText = decode(strip(usefulContentHtml(html)));
   // Coordonnées visibles (téléphone, code postal, adresse) et balisées : en
   // référencement local, Google relie le site à la fiche d'entreprise par
@@ -970,6 +1024,8 @@ function analyzePage(url, html, finalUrl, response = {}) {
     externalLinks,
     textFingerprint: simhash64(bodyText),
     nap,
+    mixedContent,
+    truncated: !!response.truncated,
   };
 }
 
@@ -2721,3 +2777,5 @@ export default async (req) => {
 
 export const config = { path: "/api/audit" };
 export { runVeille };
+// Pour les tests automatisés (tests/audit.test.mjs) : aucune route ne les expose.
+export { analyzePage, readCapped };
