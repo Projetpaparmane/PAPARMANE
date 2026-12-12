@@ -1240,7 +1240,7 @@ function buildModel(origin, disc, pagesAll, linkResults, llmsLinkResults, option
   const focusGroups={};
   for(const p of keywordPages) if(p.focusKeyword&&p.focusKeyword.split(/\s+/).length>=2&&(p.words||0)>=80) (focusGroups[p.focusKeyword]??=[]).push(p);
   const cannibalization=Object.entries(focusGroups).filter(([,group])=>group.length>1);
-  const weakAlignment=keywordPages.filter(p=>(p.words||0)>=80&&p.focusKeyword&&(!p.keywordAlignment?.title||!p.keywordAlignment?.h1));
+  const weakAlignment=keywordPages.filter(p=>(p.words||0)>=80&&p.focusKeyword&&!(p.focusSource==="frequency"&&!/\s/.test(p.focusKeyword))&&(!p.keywordAlignment?.title||!p.keywordAlignment?.h1));
   const targetMap=(options.targetKeywords||[]).map(keyword=>{
     const k=norm(keyword);
     const ranked=keywordPages.map(p=>{
@@ -1276,9 +1276,9 @@ function buildModel(origin, disc, pagesAll, linkResults, llmsLinkResults, option
   const champDesc  = isWP ? "champ <b>Méta description</b> du bloc "+seoExt : "balise <code>&lt;meta name=\"description\"&gt;</code> dans le <code>&lt;head&gt;</code>";
 
   // Exemple d'ALT personnalisé : nom du client et ville quand on les connaît.
-  const _clientForAlt=String(options.clientName||"").trim();
+  const _clientForAlt=String(options.clientName||pagesAll.map(p=>p.nap?.schema?.name).find(Boolean)||"").trim().slice(0,60);
   const _cityForAlt=cityFromAddress(disc.places?.match?.address)||cityFromAddress(pagesAll.map(p=>p.nap?.schema?.address).find(Boolean))||cityFromAddress(pagesAll.flatMap(p=>p.nap?.addressSnippets||[])[0])||"";
-  const altExample=_clientForAlt&&_cityForAlt?"« L'équipe de "+esc(_clientForAlt)+" devant ses locaux à "+esc(_cityForAlt)+" »":_clientForAlt?"« L'équipe de "+esc(_clientForAlt)+" au travail »":_cityForAlt?"« Vitrine du commerce, rue principale à "+esc(_cityForAlt)+" »":"« Technicienne au travail dans l'atelier »";
+  const altExample=_clientForAlt&&_cityForAlt?"« L'équipe de "+esc(_clientForAlt)+" devant ses locaux à "+esc(_cityForAlt)+" »":_clientForAlt?"« L'équipe de "+esc(_clientForAlt)+" au travail »":_cityForAlt?"« Vitrine du commerce, rue principale à "+esc(_cityForAlt)+" »":"« Deux personnes en rencontre autour d'une table »";
 
   // ---- Doublons titres / descriptions ----
   const groupBy=(key)=>{ const m={}; for(const p of pages){ const v=p[key]; if(!v)continue; (m[v]??=[]).push(p);} return Object.values(m).filter(g=>g.length>1); };
@@ -1716,7 +1716,7 @@ function buildModel(origin, disc, pagesAll, linkResults, llmsLinkResults, option
     const weak=zonesKnown?[...important.entries()].map(([k,why])=>({url:k,why,n:inbound.get(k)||0})).filter(x=>x.n<=1).sort((a,b)=>a.n-b.n):[];
     linking={conclusive:zonesKnown,generic:[...generic.values()],nofollow:[...nofol.values()],weak};
     const lk=u=>"<code>"+esc(sh(u))+"</code>";
-    if(weak.length) issues.push({sev:"warn",cat:"liens",title:plur(weak.length,"page importante reçoit","pages importantes reçoivent")+" peu de liens depuis les textes du site",
+    if(weak.length) issues.push({sev:weak.some(x=>x.n===0)?"warn":"info",cat:"liens",title:plur(weak.length,"page importante reçoit","pages importantes reçoivent")+" peu de liens depuis les textes du site",
       body:"Les liens placés dans les textes disent à Google quelles pages comptent et aident les visiteurs à y arriver. Ces pages n'en reçoivent aucun, ou un seul, en dehors du menu et du pied de page. Le tri entre liens de menu et liens dans le texte est déduit de la structure des pages (balises nav, header, footer) : c'est une lecture du code, pas une mesure de Google.",
       where:weak.slice(0,10).map(x=>lk(x.url)+" — <b>"+x.n+"</b> lien(s) depuis les textes · "+esc(x.why)),
       steps:["Repérer deux ou trois pages qui parlent d'un sujet voisin (accueil, services, articles).","Y ajouter une phrase avec un lien vers la page, sur des mots qui décrivent son sujet.","Éviter « cliquez ici » : le texte du lien doit nommer la page visée."],effort:"1-2 h",gain:"moyen"});
@@ -2677,7 +2677,7 @@ function draftSummary(m){
   const verdict=m.global>=85?"une base solide":m.global>=70?"une base correcte, avec des points précis à régler":m.global>=50?"des fondations à consolider":"des problèmes importants à corriger avant d'espérer progresser dans Google";
   const p1=`Le site ${host} obtient ${m.global} sur 100 à notre audit${m.auditMeta?.mode==="rapide"?" rapide (accueil seulement)":""}, ce qui traduit ${verdict}. ${m.pages.length>1?"Nous avons analysé "+m.pages.length+" pages. ":""}${strengths.length?"Ce qui va déjà bien : "+strengths.join(", ")+". ":""}${gsc?.available?"Google vous a envoyé "+Number(gsc.totals.clicks||0).toLocaleString("fr-CA")+" visiteurs au cours des 90 derniers jours, selon les données réelles de la Search Console. ":""}${psi&&psi.scores.performance!=null?"Sur mobile, Google mesure une vitesse de "+psi.scores.performance+" sur 100.":""}`;
   const p2=top.length?`Ce qui freine votre visibilité : ${top.map(i=>plainText(i.title).replace(/\.$/,"")).join(" ; ")}. ${(plainText(top[0].body).split(/(?<=\.)\s/)[0]||"")}`:"Aucun problème important n'a été relevé : il s'agit surtout d'entretenir le site et de l'alimenter en contenu utile.";
-  const p3=top.length?`Par quoi commencer, dans l'ordre : ${top.map((i,k)=>(k+1)+") "+plainText(i.title).replace(/\.$/,"").toLowerCase()+(i.effort?" (environ "+plainText(i.effort)+")":"")).join(" ; ")}. Ce sont les corrections qui rapportent le plus pour l'effort demandé.`:"Nous recommandons de publier régulièrement du contenu utile à vos clients et de refaire cet audit dans trois mois.";
+  const p3=top.length?`Par quoi commencer, dans l'ordre : ${top.map((i,k)=>(k+1)+") "+plainText(i.title).replace(/\.$/,"").replace(/^./,c=>c.toLowerCase())+(i.effort?" (environ "+plainText(i.effort).replace(/^[~≈]\s*/,"")+")":"")).join(" ; ")}. Ce sont les corrections qui rapportent le plus pour l'effort demandé.`:"Nous recommandons de publier régulièrement du contenu utile à vos clients et de refaire cet audit dans trois mois.";
   return [p1,p2,p3].map(x=>x.replace(/\s+/g," ").trim()).join("\n\n");
 }
 const summaryHtml=text=>String(text||"").split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean).map(p=>"<p>"+esc(p)+"</p>").join("");
@@ -2701,10 +2701,12 @@ function localHtml(m){
     ["Balisage Schema.org",l.schema?(l.schema.telephone?esc(fmtPhone(l.schema.telephone)):(l.schema.telephoneRaw?esc(l.schema.telephoneRaw):"—")):"aucun balisage avec coordonnées",l.schema?(l.schema.address?esc(l.schema.address):"—"):"—"]];
   const p=l.places;
   if(p?.available) rows.push(["Fiche Google Business Profile",p.match?esc(p.match.phone||"—"):"—",p.match?esc(p.match.address||"—")+(p.match.rating!=null?" · note "+esc(p.match.rating)+" ("+esc(p.match.reviews)+" avis)":"")+(p.match.mapsUrl?` · <a href="${esc(p.match.mapsUrl)}" target="_blank" rel="noopener">voir la fiche</a>`:""):"aucune fiche dont le site web est "+esc(m.origin.replace(/^https?:\/\//,""))+(p.candidates?.length?" (fiches au nom semblable : "+p.candidates.map(c=>esc(c.name)).join(", ")+")":"")]);
-  else if(p) rows.push(["Fiche Google Business Profile","—","non vérifiée ("+esc(p.error||p.reason)+")"]);
+  else if(p) rows.push(["Fiche Google Business Profile","—","non vérifiée"+`<span class="screen-only"> (${esc(p.error||p.reason)} — note interne, non imprimée)</span>`]);
+  // Pour comparer, il faut au moins deux sources qui donnent un numéro.
+  const phoneSources=[l.sitePhones.length>0,!!l.schema?.telephone,!!p?.match?.phone].filter(Boolean).length;
   const mismatch=l.sitePhones.length>2||(l.schema?.telephone&&l.sitePhones.length&&!l.sitePhones.includes(l.schema.telephone))||(p?.match?.phone&&l.sitePhones.length&&!l.sitePhones.includes(normPhone(p.match.phone)));
   return `<div class="sec-h"><h3>Fiche locale : nom, adresse, téléphone</h3><div class="rule"></div></div>
-    <p class="sec-intro">Google relie le site à la fiche d'entreprise quand le nom, l'adresse et le téléphone sont identiques partout. État : ${mismatch?mid("À harmoniser"):yes("Cohérentes")}${p?"":" · fiche Google non vérifiée (clé Places absente)"}</p>
+    <p class="sec-intro">Google relie le site à la fiche d'entreprise quand le nom, l'adresse et le téléphone sont identiques partout. État : ${mismatch?mid("À harmoniser"):phoneSources>=2?yes("Cohérentes"):mid("Non évaluable")+" — moins de deux sources donnent un numéro de téléphone, il n'y a rien à comparer"}${p?"":" · fiche Google non vérifiée (clé Places absente)"}</p>
     <div class="tbl-wrap"><table><thead><tr><th>Source</th><th>Téléphone</th><th>Adresse</th></tr></thead><tbody>${rows.map(([a,b,c])=>`<tr><td><b>${a}</b></td><td>${b}</td><td>${c}</td></tr>`).join("")}</tbody></table></div>`;
 }
 // Avant / après : constats réglés, nouveaux, persistants, d'après l'instantané précédent.
@@ -2927,7 +2929,7 @@ function renderReport(m){
     ["ALT vides — accueil",(advanced.homepageStrictMissing||0)+"/"+(advanced.homepageStrictTotal||0),(advanced.homepageDecorativeAltEmpty||0)+" décoratif(s) correct(s) · "+(advanced.homepageContentAltMissing||0)+" photo(s) de contenu à corriger","lecture expliquée",advanced.homepageContentAltMissing?"warn":"good"],
     ["Trafic organique",traffic.available?traffic.organic.toLocaleString("fr-CA"):"—",traffic.available?"visites mensuelles organiques estimées · "+marketLabel:trafficClientText,traffic.available?"estimation DataForSEO":"non mesuré",traffic.available?"good":trafficUnavailable[2]],
     ["Trafic payant",traffic.available?traffic.paid.toLocaleString("fr-CA"):"—",traffic.available?"visites mensuelles payantes estimées · "+marketLabel:trafficClientText,traffic.available?"estimation DataForSEO":"non mesuré",traffic.available&&traffic.paid>0?"warn":trafficUnavailable[2]],
-    ["Backlinks",backlinkData.available?fmt(backlinkData.backlinks):"—",backlinkData.available?fmt(backlinkData.referringDomains)+" domaines référents · rang "+(Number.isFinite(Number(backlinkData.rank))?Number(backlinkData.rank):"—"):providerFailure(backlinkData),backlinkData.available?"mesure DataForSEO":"non mesuré",backlinkData.available?(backlinkData.backlinks?"good":"warn"):""],
+    ["Backlinks",backlinkData.available?fmt(backlinkData.backlinks):"—",backlinkData.available?plur(backlinkData.referringDomains,"domaine référent","domaines référents")+" · rang "+(Number.isFinite(Number(backlinkData.rank))?Number(backlinkData.rank):"—"):providerFailure(backlinkData),backlinkData.available?"mesure DataForSEO":"non mesuré",backlinkData.available?(backlinkData.backlinks?"good":"warn"):""],
     // « Non mesuré » n'est jamais présenté comme un zéro : l'outil ne peut pas
     // affirmer qu'une marque est absente des IA s'il n'a pas pu la chercher.
     ["Mentions IA réelles",aiMentionData.available?fmt(aiMentionData.mentions):"non mesuré",aiMentionData.available?Object.entries(aiMentionData.platforms.reduce((t,x)=>{const k=platformLabel(x.platform);t[k]=(t[k]||0)+(x.mentions||0);return t;},{})).map(([k,v])=>k+" "+fmt(v)).join(" · ")+" · "+(aiMentionData.scope||"portée externe"):providerFailure(aiMentionData),aiMentionData.available?"base DataForSEO":"aucune mesure",aiMentionData.available?(aiMentionData.mentions?"good":"warn"):""],
@@ -3210,10 +3212,10 @@ function renderReport(m){
     ${backlinkData.available?`<div class="sec-h"><h3>Profil de backlinks</h3><div class="rule"></div></div>
     <div class="ai-grid">
       <div class="ai-card"><div class="ai-card-head"><span>Backlinks</span><span class="ai-card-score">${fmt(backlinkData.backlinks)}</span></div><p>Liens externes vivants détectés vers le domaine.</p></div>
-      <div class="ai-card"><div class="ai-card-head"><span>Domaines référents</span><span class="ai-card-score">${fmt(backlinkData.referringDomains)}</span></div><p>${fmt(backlinkData.referringMainDomains)} domaines principaux · ${fmt(backlinkData.referringPages)} pages référentes.</p></div>
+      <div class="ai-card"><div class="ai-card-head"><span>Domaines référents</span><span class="ai-card-score">${fmt(backlinkData.referringDomains)}</span></div><p>${plur(Number(backlinkData.referringMainDomains||0),"domaine principal","domaines principaux")} · ${plur(Number(backlinkData.referringPages||0),"page référente","pages référentes")}.</p></div>
       <div class="ai-card"><div class="ai-card-head"><span>Rang du domaine</span><span class="ai-card-score">${Number.isFinite(Number(backlinkData.rank))?Number(backlinkData.rank):"—"}/100</span></div><p>Indice DataForSEO sur une échelle de 100, distinct du score d'audit Paparmane.</p></div>
       <div class="ai-card"><div class="ai-card-head"><span>Liens cassés</span><span class="ai-card-score">${fmt(backlinkData.brokenBacklinks)}</span></div><p>Liens entrants qui pointent vers une page disparue · ${fmt(backlinkData.nofollow)} liens nofollow${typeof backlinkData.spamScore==="number"?" · score de spam moyen "+backlinkData.spamScore:""}.</p></div>
-      <div class="ai-card"><div class="ai-card-head"><span>Domaines douteux</span><span class="ai-card-score ${doubtfulDomains.length?"":"" }">${Array.isArray(backlinkData.referringDomainList)?fmt(doubtfulDomains.length):"—"}</span></div><p>${Array.isArray(backlinkData.referringDomainList)?"Domaines référents au score de spam ≥ 60 sur les "+fmt(backlinkData.referringDomainList.length)+" listés"+(doubtfulDomains.length?" : "+doubtfulDomains.slice(0,3).map(d=>esc(d.domain)).join(", ")+(doubtfulDomains.length>3?"…":""):"")+". Sans action manuelle de Google, un désaveu n'est pas nécessaire.":"Liste des domaines référents non chargée."}</p></div>
+      <div class="ai-card"><div class="ai-card-head"><span>Domaines douteux</span><span class="ai-card-score ${doubtfulDomains.length?"":"" }">${Array.isArray(backlinkData.referringDomainList)?fmt(doubtfulDomains.length):"—"}</span></div><p>${Array.isArray(backlinkData.referringDomainList)?"Domaines référents au score de spam ≥ 60 sur "+plur(backlinkData.referringDomainList.length,"domaine listé","domaines listés")+(doubtfulDomains.length?" : "+doubtfulDomains.slice(0,3).map(d=>esc(d.domain)).join(", ")+(doubtfulDomains.length>3?"…":""):"")+". Sans action manuelle de Google, un désaveu n'est pas nécessaire.":"Liste des domaines référents non chargée."}</p></div>
     </div>
     ${backlinkTablesHtml(backlinkData,m)}`:""}
 

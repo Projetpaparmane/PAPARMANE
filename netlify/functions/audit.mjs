@@ -537,6 +537,9 @@ const STOPWORDS = new Set((`a afin ai ainsi alors au aucun aussi autre aux avec 
   jour jours mois an ans annee annees heure heures semaine semaines minute minutes
   clique cliquer cliquez voir lire suite savoir menu fermer ouvrir suivant precedent envoyer telecharger retour haut bas
   taxe taxes tps tvq
+  prendre prenez prenons prend comprendre comprenez mettre mettez donner donnez trouver trouvez retrouver aller allez venir venez
+  souhaitez souhaite voulons devenir devient permet permettre aider aide aidons offrir offre offrons besoin besoins savez dire dit
+  evoluer avancer garder passer rester laisser parler penser sentir vivre
   will more all any how what when who also than then them they there here about been being does did most other some such only own same very just`).split(/\s+/).filter(Boolean));
 
 function extractKeywords(text) {
@@ -606,6 +609,8 @@ function inferFocusKeyword(title, h1, url, observedKeywords) {
   const headingSet = new Set([...titleTokens, ...h1Tokens]);
   const pathMatch = [...new Set(pathTokens.filter(token => headingSet.has(token)))];
   if (pathMatch.length) return pathMatch.slice(0, 3).join(" ");
+  // Repli sur le mot le plus fréquent : indice faible, signalé comme tel.
+  inferFocusKeyword.lastSource = "frequency";
   return observedKeywords.top[0]?.term || null;
 }
 
@@ -906,7 +911,9 @@ function analyzePage(url, html, finalUrl, response = {}) {
     schema: schemaContact ? { name: schemaContact.name || null, types: schemaContact.types || [], telephone: normalizePhone(schemaContact.telephone), telephoneRaw: schemaContact.telephone || null, address: schemaContact.address || null } : null,
   };
   const keywords = extractKeywords(bodyText);
+  inferFocusKeyword.lastSource = "headings";
   const focusKeyword = inferFocusKeyword(title, h1, finalUrl, keywords);
+  const focusSource = inferFocusKeyword.lastSource;
   const focusLabel = focusKeyword ? (keywords.top.find(k => k.term === focusKeyword)?.label || surfaceForStems(focusKeyword, [title || "", (h1 || []).join(" ")])) : null;
   // Extension SEO réellement installée, d'après sa signature dans le code.
   const seoPlugin = /yoast seo|yoast-schema-graph|wpseo/i.test(html) ? "Yoast SEO" : /rank math|rank-math|rankmath/i.test(html) ? "Rank Math" : /seopress/i.test(html) ? "SEOPress" : /all in one seo|aioseo/i.test(html) ? "All in One SEO" : /the seo framework/i.test(html) ? "The SEO Framework" : null;
@@ -945,7 +952,7 @@ function analyzePage(url, html, finalUrl, response = {}) {
     jsOnly,
     contentSignature: hashText(signatureBasis),
     pageState,
-    keywords: keywords.top, focusKeyword, focusLabel, seoPlugin,
+    keywords: keywords.top, focusKeyword, focusLabel, focusSource, seoPlugin,
     keywordAlignment: { title: inField(title), h1: inField(h1.join(" ")), desc: inField(desc) },
     contact: { emails, phones, socials, hasForm: /<form\b/i.test(html), ctas: [...new Set(ctas)].slice(0, 10) },
     sizeKB: Math.round(html.length / 1024),
@@ -2320,7 +2327,30 @@ async function placesLookup(query, domain) {
       signal: AbortSignal.timeout(6000),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) return { configured: true, available: false, reason: "places_error", error: data.error?.message || ("Erreur " + res.status) };
+    if (!res.ok) {
+      // Google joint un code précis à son refus (ErrorInfo.reason) : c'est lui
+      // qui dit quoi corriger, pas la phrase générale « permission refusée ».
+      const info = (data.error?.details || []).find(d => d && d.reason) || {};
+      const code = String(info.reason || data.error?.status || "");
+      const meta = info.metadata || {};
+      const CAUSES = {
+        API_KEY_SERVICE_BLOCKED: "la clé n'autorise pas « Places API (New) » : dans Google Cloud → Identifiants → la clé → Restrictions relatives aux API, cocher « Places API (New) » puis Enregistrer",
+        API_KEY_HTTP_REFERRER_BLOCKED: "la clé est limitée à des sites web : dans Google Cloud → Identifiants → la clé → Restrictions relatives aux applications, choisir « Aucun »",
+        API_KEY_IP_ADDRESS_BLOCKED: "la clé est limitée à des adresses IP : dans Google Cloud → Identifiants → la clé → Restrictions relatives aux applications, choisir « Aucun »",
+        API_KEY_ANDROID_APP_BLOCKED: "la clé est limitée à une application Android : choisir « Aucun » dans les restrictions d'application",
+        API_KEY_IOS_APP_BLOCKED: "la clé est limitée à une application iOS : choisir « Aucun » dans les restrictions d'application",
+        SERVICE_DISABLED: "« Places API (New) » n'est pas activée dans le projet de la clé : Google Cloud → Bibliothèque → Places API (New) → Activer",
+        BILLING_DISABLED: "la facturation n'est pas active pour le projet de la clé : Google Cloud → Facturation → associer ou activer le compte",
+        API_KEY_INVALID: "la clé enregistrée dans Netlify (GOOGLE_PLACES_API_KEY) n'existe pas ou a été supprimée : y coller la clé actuelle, puis redéployer",
+        RATE_LIMIT_EXCEEDED: "quota de requêtes dépassé pour cette clé",
+        CONSUMER_INVALID: "le projet Google Cloud de la clé est fermé ou invalide",
+      };
+      const project = String(meta.consumer || "").replace(/^projects\//, "");
+      const error = (CAUSES[code] || data.error?.message || ("Erreur " + res.status))
+        + (code ? " [code Google : " + code + (meta.service ? " · " + meta.service : "") + (project ? " · projet " + project : "") + "]" : "")
+        + " · clé utilisée : …" + String(key).slice(-4);
+      return { configured: true, available: false, reason: "places_error", code, error };
+    }
     const places = (data.places || []).map(p => ({
       id: String(p.id || ""), name: String(p.displayName?.text || ""), address: String(p.formattedAddress || ""), phone: String(p.nationalPhoneNumber || ""),
       website: String(p.websiteUri || ""), rating: p.rating ?? null, reviews: Number(p.userRatingCount || 0),
