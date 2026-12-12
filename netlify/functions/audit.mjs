@@ -949,6 +949,7 @@ function analyzePage(url, html, finalUrl, response = {}) {
       .filter(item => !schemaCovers.has(item.type)),
     isWordPress: /wp-content|wp-json/i.test(html),
     words,
+    excerpt: bodyText.slice(0, 700),
     jsOnly,
     contentSignature: hashText(signatureBasis),
     pageState,
@@ -2315,6 +2316,30 @@ async function gtmetrix(action, { url, id }) {
 // ---------- FICHE GOOGLE (Places API, facultatif : GOOGLE_PLACES_API_KEY) ----------
 // On ne retient une fiche que si son site web est celui audité : un simple
 // nom semblable ne prouve rien.
+// Cause exacte d'un refus de Google, en clair, avec la correction à faire.
+function googleRefusal(data, status, key, apiLabel, envName) {
+  const info = (data?.error?.details || []).find(d => d && d.reason) || {};
+  const code = String(info.reason || data?.error?.status || "");
+  const meta = info.metadata || {};
+  const CAUSES = {
+    API_KEY_SERVICE_BLOCKED: `la clé n'autorise pas « ${apiLabel} » : dans Google Cloud → Identifiants → la clé → Restrictions relatives aux API, cocher « ${apiLabel} » puis Enregistrer`,
+    API_KEY_HTTP_REFERRER_BLOCKED: "la clé est limitée à des sites web : dans Google Cloud → Identifiants → la clé → Restrictions relatives aux applications, choisir « Aucun »",
+    API_KEY_IP_ADDRESS_BLOCKED: "la clé est limitée à des adresses IP : dans Google Cloud → Identifiants → la clé → Restrictions relatives aux applications, choisir « Aucun »",
+    API_KEY_ANDROID_APP_BLOCKED: "la clé est limitée à une application Android : choisir « Aucun » dans les restrictions d'application",
+    API_KEY_IOS_APP_BLOCKED: "la clé est limitée à une application iOS : choisir « Aucun » dans les restrictions d'application",
+    SERVICE_DISABLED: `« ${apiLabel} » n'est pas activée dans le projet de la clé : Google Cloud → Bibliothèque → ${apiLabel} → Activer`,
+    BILLING_DISABLED: "la facturation n'est pas active pour le projet de la clé : Google Cloud → Facturation → associer ou activer le compte",
+    API_KEY_INVALID: `la clé enregistrée dans Netlify (${envName}) n'existe pas ou a été supprimée : y coller la clé actuelle, puis redéployer`,
+    RATE_LIMIT_EXCEEDED: "quota de requêtes dépassé pour cette clé",
+    CONSUMER_INVALID: "le projet Google Cloud de la clé est fermé ou invalide",
+  };
+  const project = String(meta.consumer || "").replace(/^projects\//, "");
+  const error = (CAUSES[code] || data?.error?.message || ("Erreur " + status))
+    + (code ? " [code Google : " + code + (meta.service ? " · " + meta.service : "") + (project ? " · projet " + project : "") + "]" : "")
+    + " · clé utilisée : …" + String(key).slice(-4);
+  return { code, error };
+}
+
 async function placesLookup(query, domain) {
   const key = process.env.GOOGLE_PLACES_API_KEY;
   if (!key) return { configured: false, available: false, reason: "places_not_configured" };
@@ -2330,25 +2355,7 @@ async function placesLookup(query, domain) {
     if (!res.ok) {
       // Google joint un code précis à son refus (ErrorInfo.reason) : c'est lui
       // qui dit quoi corriger, pas la phrase générale « permission refusée ».
-      const info = (data.error?.details || []).find(d => d && d.reason) || {};
-      const code = String(info.reason || data.error?.status || "");
-      const meta = info.metadata || {};
-      const CAUSES = {
-        API_KEY_SERVICE_BLOCKED: "la clé n'autorise pas « Places API (New) » : dans Google Cloud → Identifiants → la clé → Restrictions relatives aux API, cocher « Places API (New) » puis Enregistrer",
-        API_KEY_HTTP_REFERRER_BLOCKED: "la clé est limitée à des sites web : dans Google Cloud → Identifiants → la clé → Restrictions relatives aux applications, choisir « Aucun »",
-        API_KEY_IP_ADDRESS_BLOCKED: "la clé est limitée à des adresses IP : dans Google Cloud → Identifiants → la clé → Restrictions relatives aux applications, choisir « Aucun »",
-        API_KEY_ANDROID_APP_BLOCKED: "la clé est limitée à une application Android : choisir « Aucun » dans les restrictions d'application",
-        API_KEY_IOS_APP_BLOCKED: "la clé est limitée à une application iOS : choisir « Aucun » dans les restrictions d'application",
-        SERVICE_DISABLED: "« Places API (New) » n'est pas activée dans le projet de la clé : Google Cloud → Bibliothèque → Places API (New) → Activer",
-        BILLING_DISABLED: "la facturation n'est pas active pour le projet de la clé : Google Cloud → Facturation → associer ou activer le compte",
-        API_KEY_INVALID: "la clé enregistrée dans Netlify (GOOGLE_PLACES_API_KEY) n'existe pas ou a été supprimée : y coller la clé actuelle, puis redéployer",
-        RATE_LIMIT_EXCEEDED: "quota de requêtes dépassé pour cette clé",
-        CONSUMER_INVALID: "le projet Google Cloud de la clé est fermé ou invalide",
-      };
-      const project = String(meta.consumer || "").replace(/^projects\//, "");
-      const error = (CAUSES[code] || data.error?.message || ("Erreur " + res.status))
-        + (code ? " [code Google : " + code + (meta.service ? " · " + meta.service : "") + (project ? " · projet " + project : "") + "]" : "")
-        + " · clé utilisée : …" + String(key).slice(-4);
+      const { code, error } = googleRefusal(data, res.status, key, "Places API (New)", "GOOGLE_PLACES_API_KEY");
       return { configured: true, available: false, reason: "places_error", code, error };
     }
     const places = (data.places || []).map(p => ({
@@ -2395,6 +2402,136 @@ async function writeSummary(facts) {
     const reason = error?.status === 401 ? "summary_unauthorized" : error?.status === 429 ? "summary_rate_limited" : /timeout|timed out|aborted/i.test(error?.message || "") ? "summary_timeout" : "summary_error";
     return { configured: true, available: false, reason, error: error?.message || String(error) };
   }
+}
+
+// ---------- CORRECTIONS PRÊTES À COLLER (Claude) ----------
+// Titres et méta descriptions proposés à partir du texte réel de chaque page.
+// Rien n'est inventé : pas de prix, de chiffre, de lieu ni de promesse absents
+// de la page. Ce sont des propositions à relire, jamais publiées par l'outil.
+const FIXES_SYSTEM = `Tu rédiges pour Paparmane, studio créatif québécois, des titres SEO et des méta descriptions prêts à coller dans WordPress.
+Tu reçois un objet JSON : le nom du site, puis des pages avec leur adresse, leur titre actuel, leur H1, leur description actuelle, un extrait de leur texte et ce qui est demandé (titre, description ou les deux).
+Règles strictes :
+- Français du Québec, ton naturel, sans majuscules abusives ni point d'exclamation répété.
+- N'utilise que ce que la page dit. N'invente aucun prix, chiffre, délai, lieu, récompense ni promesse. Si l'extrait ne permet pas de rédiger, renvoie null pour ce champ.
+- Titre : 30 à 60 caractères, le sujet précis de la page en premier ; garde le nom de l'entreprise à la fin s'il figure dans le titre actuel.
+- Description : 120 à 155 caractères, ce que la page offre concrètement, terminée par une invitation simple.
+- Chaque titre et chaque description doivent être différents d'une page à l'autre.
+Réponds uniquement par un tableau JSON, sans texte autour, de la forme [{"url":"…","title":"…" ou null,"description":"…" ou null}], dans le même ordre que les pages reçues.`;
+async function writeFixes({ site = "", pages = [] } = {}) {
+  if (!process.env.ANTHROPIC_API_KEY) return { configured: false, available: false, reason: "summary_not_configured" };
+  const list = (Array.isArray(pages) ? pages : []).slice(0, 4).map(p => ({
+    url: String(p.url || "").slice(0, 300), titre: String(p.title || "").slice(0, 200), h1: String(p.h1 || "").slice(0, 200),
+    description: String(p.desc || "").slice(0, 400), extrait: String(p.excerpt || "").slice(0, 700),
+    demande: [p.needTitle ? "titre" : "", p.needDesc ? "description" : ""].filter(Boolean),
+  })).filter(p => p.url && p.demande.length);
+  if (!list.length) return { configured: true, available: false, reason: "fixes_empty" };
+  try {
+    const { default: Anthropic } = await import("@anthropic-ai/sdk");
+    const client = new Anthropic({ timeout: 9000, maxRetries: 0 });
+    const response = await client.beta.messages.create({
+      model: "claude-opus-5-5",
+      max_tokens: 1500,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      output_config: { effort: "low" },
+      system: FIXES_SYSTEM,
+      messages: [{ role: "user", content: JSON.stringify({ site: String(site).slice(0, 120), pages: list }) }],
+    });
+    if (response.stop_reason === "refusal") return { configured: true, available: false, reason: "summary_refused" };
+    const text = response.content.filter(block => block.type === "text").map(block => block.text).join("\n").trim();
+    let parsed = null;
+    try { parsed = JSON.parse(text.slice(text.indexOf("["), text.lastIndexOf("]") + 1)); } catch { parsed = null; }
+    if (!Array.isArray(parsed)) return { configured: true, available: false, reason: "fixes_unreadable" };
+    const clean = v => typeof v === "string" && v.trim() ? v.replace(/\s+/g, " ").trim().slice(0, 220) : null;
+    const known = new Set(list.map(p => p.url));
+    return { configured: true, available: true, model: response.model,
+      fixes: parsed.filter(x => x && known.has(x.url)).map(x => ({ url: x.url, title: clean(x.title), description: clean(x.description) })) };
+  } catch (error) {
+    const reason = error?.status === 401 ? "summary_unauthorized" : error?.status === 429 ? "summary_rate_limited" : /timeout|timed out|aborted/i.test(error?.message || "") ? "summary_timeout" : "summary_error";
+    return { configured: true, available: false, reason, error: error?.message || String(error) };
+  }
+}
+
+// ---------- ÉTAT DES BRANCHEMENTS ----------
+// Un appel léger et gratuit par service : dit en clair ce qui est actif, absent
+// ou mal réglé, avec la correction à faire. Aucune clé n'est renvoyée.
+async function healthCheck() {
+  const guard = (label, fn) => Promise.race([
+    fn().catch(error => ({ state: "erreur", detail: error?.message || "erreur" })),
+    new Promise(resolve => setTimeout(() => resolve({ state: "erreur", detail: "pas de réponse en 7 secondes" }), 7000)),
+  ]).then(r => ({ label, ...r }));
+  const absent = (envName, usage) => ({ state: "absent", detail: "variable " + envName + " absente dans Netlify", fix: usage });
+  const tail = v => "…" + String(v).slice(-4);
+  const checks = [
+    guard("Google PageSpeed (vitesse)", async () => {
+      const key = process.env.PAGESPEED_API_KEY;
+      if (!key) return absent("PAGESPEED_API_KEY", "sans clé, Google limite fortement les mesures de vitesse");
+      // Adresse volontairement invalide : une clé valide répond « adresse invalide », pas « clé refusée ».
+      const res = await fetch("https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=invalide&key=" + encodeURIComponent(key), { signal: AbortSignal.timeout(6000) });
+      const data = await res.json().catch(() => ({}));
+      const refused = (data.error?.details || []).some(d => /API_KEY|SERVICE_DISABLED|BILLING|CONSUMER/.test(d?.reason || "")) || /API key not valid/i.test(data.error?.message || "");
+      return refused ? { state: "erreur", detail: googleRefusal(/API key not valid/i.test(data.error?.message || "") ? { error: { details: [{ reason: "API_KEY_INVALID" }] } } : data, res.status, key, "PageSpeed Insights API", "PAGESPEED_API_KEY").error }
+        : { state: "ok", detail: "clé acceptée par Google · " + tail(key) };
+    }),
+    guard("Google Places (fiche locale)", async () => {
+      const key = process.env.GOOGLE_PLACES_API_KEY;
+      if (!key) return absent("GOOGLE_PLACES_API_KEY", "la fiche Google Business Profile ne sera pas comparée");
+      const res = await fetch("https://places.googleapis.com/v1/places:searchText", { method: "POST",
+        headers: { "Content-Type": "application/json", "X-Goog-Api-Key": key, "X-Goog-FieldMask": "places.id" },
+        body: JSON.stringify({ textQuery: "Paparmane", maxResultCount: 1 }), signal: AbortSignal.timeout(6000) });
+      const data = await res.json().catch(() => ({}));
+      return res.ok ? { state: "ok", detail: "clé acceptée par Google · " + tail(key) }
+        : { state: "erreur", detail: googleRefusal(data, res.status, key, "Places API (New)", "GOOGLE_PLACES_API_KEY").error };
+    }),
+    guard("Google Search Console (données réelles)", async () => {
+      const creds = gscCredentials();
+      if (!creds) return absent("GSC_SERVICE_ACCOUNT_JSON", "les vrais clics et recherches Google ne seront pas affichés");
+      const token = await gscAccessToken(creds);
+      const sites = (await gscFetch(token, "/sites")).siteEntry || [];
+      const usable = sites.filter(e => e.permissionLevel && e.permissionLevel !== "siteUnverifiedUser").length;
+      return { state: "ok", detail: usable + " propriété(s) accessible(s) · compte " + creds.email };
+    }),
+    guard("DataForSEO (marché, backlinks, positions)", async () => {
+      const authorization = dfsAuth();
+      if (!authorization) return absent("DATAFORSEO_LOGIN / DATAFORSEO_PASSWORD", "aucune estimation de marché, aucun backlink, aucune position Google");
+      const res = await fetch("https://api.dataforseo.com/v3/appendix/user_data", { headers: { Authorization: authorization }, signal: AbortSignal.timeout(6000) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.status_code !== 20000) return { state: "erreur", detail: res.status === 401 ? "identifiants refusés par DataForSEO" : (data.status_message || "Erreur " + res.status) };
+      const balance = Number(data.tasks?.[0]?.result?.[0]?.money?.balance);
+      return Number.isFinite(balance)
+        ? { state: balance < 1 ? "erreur" : "ok", detail: "solde : " + balance.toFixed(2).replace(".", ",") + " $ US" + (balance < 1 ? " — ajouter des crédits" : "") }
+        : { state: "ok", detail: "identifiants acceptés" };
+    }),
+    guard("Claude (résumé et corrections rédigés)", async () => {
+      if (!process.env.ANTHROPIC_API_KEY) return absent("ANTHROPIC_API_KEY", "le résumé reste automatique et les corrections ne sont pas rédigées");
+      const { default: Anthropic } = await import("@anthropic-ai/sdk");
+      const client = new Anthropic({ timeout: 6000, maxRetries: 0 });
+      try { await client.models.retrieve("claude-opus-5-5"); return { state: "ok", detail: "clé acceptée · " + tail(process.env.ANTHROPIC_API_KEY) }; }
+      catch (error) {
+        if (error instanceof Anthropic.AuthenticationError) return { state: "erreur", detail: "clé refusée ou expirée : en créer une nouvelle dans la console Anthropic et la coller dans Netlify" };
+        if (error instanceof Anthropic.PermissionDeniedError) return { state: "erreur", detail: "clé sans accès à ce modèle" };
+        throw error;
+      }
+    }),
+    guard("Resend (courriels de veille)", async () => {
+      const key = process.env.RESEND_API_KEY;
+      if (!key) return absent("RESEND_API_KEY", "la veille mensuelle n'envoie aucun courriel");
+      if (!process.env.VEILLE_EMAIL) return { state: "erreur", detail: "variable VEILLE_EMAIL absente : aucune adresse pour recevoir la veille" };
+      const res = await fetch("https://api.resend.com/domains", { headers: { Authorization: "Bearer " + key }, signal: AbortSignal.timeout(6000) });
+      const data = await res.json().catch(() => ({}));
+      // Une clé limitée à l'envoi répond « restricted_api_key » : elle est valide.
+      if (res.ok || data.name === "restricted_api_key") return { state: "ok", detail: "clé acceptée · envoi vers " + process.env.VEILLE_EMAIL };
+      return { state: "erreur", detail: res.status === 401 || res.status === 403 ? "clé refusée par Resend" : (data.message || "Erreur " + res.status) };
+    }),
+    guard("GTmetrix (second avis sur la vitesse)", async () => {
+      if (!process.env.GTMETRIX_API_KEY) return absent("GTMETRIX_API_KEY", "facultatif : PageSpeed suffit");
+      const data = await gtmetrixRequest("/status");
+      const credits = data?.data?.attributes?.api_credits;
+      return { state: credits === 0 ? "erreur" : "ok", detail: credits == null ? "clé acceptée" : credits + " crédit(s) restant(s)" };
+    }),
+    guard("Historique en ligne (Netlify Blobs)", async () => { await historyStore(); return { state: "ok", detail: "stockage accessible" }; }),
+  ];
+  return { checkedAt: new Date().toISOString(), checks: await Promise.all(checks) };
 }
 
 // ---------- VEILLE MENSUELLE (Netlify Blobs + Resend) ----------
@@ -2631,7 +2768,7 @@ export default async (req) => {
     }
 
     // Modules protégés par le code d'accès (comme trafic et gap).
-    const guarded = ["config", "gsc", "gscinspect", "serp", "gtmetrix", "history", "places", "summary", "watch", "veille"].includes(mode);
+    const guarded = ["config", "gsc", "gscinspect", "serp", "gtmetrix", "health", "fixes", "history", "places", "summary", "watch", "veille"].includes(mode);
     if (guarded) {
       if (!accessKey) return json({ configured: false, available: false, reason: "server_protection_missing", error: "La protection privée n'est pas configurée sur le serveur." }, 503);
       if (req.headers.get("x-paparmane-key") !== accessKey) return json({ configured: false, available: false, reason: "access_key_invalid", error: "Le code d'accès courant ne permet pas d'utiliser ce module." }, 401);
@@ -2658,6 +2795,11 @@ export default async (req) => {
       const domain = String(q.get("domain") || "").toLowerCase().replace(/^www\./, "");
       if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) return json({ error: "Domaine invalide." }, 400);
       return json(await placesLookup(q.get("q") || domain, domain));
+    }
+    if (mode === "health") return json(await healthCheck());
+    if (mode === "fixes" && req.method === "POST") {
+      const body = await req.json().catch(() => ({}));
+      return json(await writeFixes({ site: body.site, pages: body.pages }));
     }
     if (mode === "summary" && req.method === "POST") {
       const body = await req.json().catch(() => ({}));
@@ -2750,4 +2892,4 @@ export default async (req) => {
 };
 
 export const config = { path: "/api/audit" };
-export { runVeille };
+export { runVeille, analyzePage, extractKeywords, detectPageState };

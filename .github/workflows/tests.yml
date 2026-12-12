@@ -1,0 +1,18 @@
+name: Tests de l'outil SEO
+on:
+  pull_request:
+    paths: ["netlify/functions/**", "outil-seo.html", "tests/**"]
+  push:
+    branches: [main]
+    paths: ["netlify/functions/**", "outil-seo.html", "tests/**"]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/crawler.test.mjs

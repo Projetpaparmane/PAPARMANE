@@ -144,6 +144,14 @@
   .sec-h .rule{flex:1;height:1px;background:var(--line)}
   .sec-h .cnt{font-size:12px;font-weight:700;color:var(--ink-faint);background:var(--surface-3);padding:2px 10px;border-radius:999px}
   .sec-intro{color:var(--ink-soft);font-size:14px;margin:0 0 18px}
+  .health{margin:14px 0 0;text-align:right}
+  .health .btn{padding:8px 14px;font-size:12px}
+  #healthBox{text-align:left;margin-top:10px}
+  .iss-src{font-size:12px;color:var(--ink-faint);margin:8px 0 0}
+  .iss-src a{color:var(--ink-soft)}
+  .fix-cell{min-width:180px}
+  .fix-cell[contenteditable]{outline:1px dashed var(--line);border-radius:6px;padding:4px 6px;display:block}
+  .fix-len{display:block;font-size:11px;color:var(--ink-faint);margin-top:3px}
 
   .issues{display:grid;gap:16px}
   .iss{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:4px var(--radius) var(--radius) 4px;box-shadow:var(--shadow)}
@@ -397,6 +405,11 @@
     <label class="check"><input type="checkbox" id="inspectIndex"> <span><b>Inspecter l'index Google</b> (1 à 2 minutes) : pour un client qui a partagé sa Search Console, Google dit lui-même quelles pages sont indexées, et pourquoi les autres ne le sont pas.</span></label>
     <div class="hint">Audit public de prospection — jusqu'à 1 000 pages · aucun accès au site ni à Search Console · le site analysé voit passer « PaparmaneSEO » dans ses journaux.</div>
   </section>
+
+  <div class="health screen-only">
+    <button class="btn ghost" id="healthBtn" onclick="showHealth(this)">État des branchements</button>
+    <div id="healthBox"></div>
+  </div>
 
   <section id="progress">
     <h2>Analyse en cours…</h2>
@@ -2255,6 +2268,20 @@ function buildModel(origin, disc, pagesAll, linkResults, llmsLinkResults, option
   const W={fondations:.11,balises:.14,structure:.07,images:.09,social:.03,schema:.09,ia:.12,keywords:.10,liens:.07,indexation:.11,qualite:.07};
   const global = Math.round(Object.entries(W).reduce((a,[k,w])=>a+scores[k]*w,0)/Object.values(W).reduce((a,b)=>a+b,0));
 
+  // Pages dont le titre ou la description sont à récrire : matière des
+  // « corrections prêtes à coller ».
+  const fixMap=new Map();
+  const wantFix=(p,key,why)=>{ const e=fixMap.get(p.url)||{url:p.url,title:p.title||"",desc:p.desc||"",h1:(p.h1||[])[0]||"",excerpt:p.excerpt||"",why:[]}; e[key]=true; if(!e.why.includes(why)) e.why.push(why); fixMap.set(p.url,e); };
+  for(const p of pages.filter(p=>!p.title)) wantFix(p,"needTitle","sans titre");
+  for(const g of dupT) for(const p of g) wantFix(p,"needTitle","titre identique à une autre page");
+  for(const p of tLong) wantFix(p,"needTitle","titre trop long");
+  for(const p of tShort) wantFix(p,"needTitle","titre très court");
+  for(const p of noDesc) wantFix(p,"needDesc","sans description");
+  for(const g of dupD) for(const p of g) wantFix(p,"needDesc","description identique à une autre page");
+  for(const p of dLong) wantFix(p,"needDesc","description trop longue");
+  const fixTargets=[...fixMap.values()].filter(t=>t.excerpt||t.h1||t.title).slice(0,24);
+  // Source officielle de chaque recommandation : un conseil qui cite sa source ne se conteste pas.
+  for(const i of issues){ const hit=ISSUE_SOURCES.find(([re])=>re.test(plainText(i.title))); if(hit) i.src={label:hit[1],url:hit[2]}; }
   const order={crit:0,warn:1,info:2};
   issues.sort((a,b)=>order[a.sev]-order[b.sev]);
   const aiReadiness = [
@@ -2311,7 +2338,7 @@ function buildModel(origin, disc, pagesAll, linkResults, llmsLinkResults, option
     avgResponseMs,slowPages:slowPages.length,compressedPages:compressedPages.length,avgResources,heavyPages:resourceHeavyPages.length,
     orphanPages:orphanPages.length,googleTools,local,iframeTotal,iframeMissing:iframeMissingTotal,faviconReady,analyticsTools,hreflangLinks,inlineStyleCount,obsoletePages:obsoletePages.length,
   };
-  return {gscInsights, variantsCheck, linking, origin, disc, pages, keywordPages, deadPages, issues, wins, scores, scoreEvidence, global, imgPages, uniqFiles, isWP, aiReadiness, searchAgents, siteKeywords, cannibalization, targetMap, clientName:options.clientName||"",contactName:options.contactName||"",publicContacts,pagesNeedingWork,quickWins,proofCount,opportunityScore,schemaAudit:{inventory:schemaInventory,expectedMissing,entityNames,entityIds,identityReady,coordsReady:schemaCoordsReady},advancedAudit,auditMeta,
+  return {fixTargets, gscInsights, variantsCheck, linking, origin, disc, pages, keywordPages, deadPages, issues, wins, scores, scoreEvidence, global, imgPages, uniqFiles, isWP, aiReadiness, searchAgents, siteKeywords, cannibalization, targetMap, clientName:options.clientName||"",contactName:options.contactName||"",publicContacts,pagesNeedingWork,quickWins,proofCount,opportunityScore,schemaAudit:{inventory:schemaInventory,expectedMissing,entityNames,entityIds,identityReady,coordsReady:schemaCoordsReady},advancedAudit,auditMeta,
           counts,
           linksChecked: linksViaCrawl+linkResults.length};
 }
@@ -2448,7 +2475,7 @@ window.addEventListener("afterprint",()=>{
 const NAV_SHORT={"Problèmes critiques":"Critiques","Problèmes importants":"Importants","Opportunités":"Opportunités",
   "Priorités à meilleur rendement":"Priorités","Contrôles techniques avancés":"Technique","Analyse des mots-clés observés":"Mots-clés",
   "Google Search Console — données réelles":"Search Console","Intelligence de marché DataForSEO":"Marché","Visibilité auprès des IA":"IA","Schema Studio — données structurées":"Schema",
-  "Détail page par page":"Pages","Photos à décrire":"Photos","Ce qui va déjà bien":"Points forts","Plan d'action recommandé":"Plan d'action"};
+  "Corrections prêtes à coller":"Corrections","Détail page par page":"Pages","Photos à décrire":"Photos","Ce qui va déjà bien":"Points forts","Plan d'action recommandé":"Plan d'action"};
 // Volets conservés dans la version décideur (10 à 15 pages) : le reste forme
 // l'annexe technique, imprimée avec le PDF complet.
 const EXEC_PANES=new Set(["Résumé","Priorités","Critiques","Points forts","Plan d'action"]);
@@ -2664,6 +2691,25 @@ function searchConsoleHtml(m){
 // Résumé exécutif par règles : toujours disponible, réécrit par Claude si la clé est présente.
 const plainText=s=>String(s||"").replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim();
 const SEV_ORDER={crit:0,warn:1,info:2};
+// Documentation officielle derrière chaque famille de constats (premier motif qui correspond).
+const G="https://developers.google.com/search/docs/";
+const ISSUE_SOURCES=[
+  [/titre SEO|titre\(s\) risquent|titre\(s\) très courts|même titre/i,"Google — liens de titre dans les résultats",G+"appearance/title-link"],
+  [/méta description|texte d'accroche|description\(s\)/i,"Google — extraits et méta descriptions",G+"appearance/snippet"],
+  [/photo\(s\)|ALT|Google Images/i,"Google — bonnes pratiques pour les images",G+"appearance/google-images"],
+  [/dimensions dans le HTML|Vitesse mobile|Core Web Vitals/i,"Google — Core Web Vitals et expérience de page",G+"appearance/core-web-vitals"],
+  [/index Google|noindex|indexation/i,"Google — bloquer ou permettre l'indexation",G+"crawling-indexing/block-indexing"],
+  [/canonique|quasi identique|autre adresse que celle déclarée/i,"Google — regrouper les adresses en double",G+"crawling-indexing/consolidate-duplicate-urls"],
+  [/redirig|redirection|quatre adresses/i,"Google — redirections et recherche Google",G+"crawling-indexing/301-redirects"],
+  [/plan de site|sitemap/i,"Google — créer et envoyer un plan de site",G+"crawling-indexing/sitemaps/overview"],
+  [/robots\.txt/i,"Google — introduction au fichier robots.txt",G+"crawling-indexing/robots/intro"],
+  [/liens? internes?|peu de liens|orphelines|cliquez ici|nofollow|lien\(s\) interne/i,"Google — liens explorables et texte d'ancrage",G+"crawling-indexing/links-crawlable"],
+  [/Adresse absente du balisage|téléphone du balisage|Fiche Google|numéros de téléphone/i,"Google — données structurées d'entreprise locale",G+"appearance/structured-data/local-business"],
+  [/données structurées|schéma|identit/i,"Google — introduction aux données structurées",G+"appearance/structured-data/intro-structured-data"],
+  [/hreflang/i,"Google — versions localisées d'une page",G+"specialty/international/localized-versions"],
+  [/H1|hiérarchie des titres|sujet dominant|ciblés par plusieurs pages|mot\(s\)-clé/i,"Google — guide de démarrage SEO",G+"fundamentals/seo-starter-guide"],
+  [/SPF|DKIM|DMARC/i,"Google — consignes pour les expéditeurs de courriels","https://support.google.com/a/answer/81126"],
+];
 // Trois lectures distinctes de la vue d'ensemble : ce que le site fait bien ou
 // mal (mesuré ici), ce que Google et les visiteurs voient vraiment (données
 // réelles), et ce qu'il reste à aller chercher (estimations de marché).
@@ -2724,6 +2770,40 @@ function evolutionIssuesHtml(m){
 }
 const watchButtonHtml=m=>m.disc?.config?.watch&&m.auditMeta?.mode!=="rapide"?`<button class="btn ghost screen-only" id="watchBtn" data-site="${esc(m.origin)}" data-client="${esc(m.clientName||"")}" data-on="${m.watch?.watched?1:0}" onclick="toggleWatch(this)">${m.watch?.watched?"✓ Suivi mensuel actif — arrêter":"Suivre ce client chaque mois"}</button>`:"";
 
+// État des branchements : un appel léger par service, en clair.
+async function showHealth(btn){
+  const box=document.getElementById("healthBox");
+  btn.disabled=true; box.innerHTML='<p class="sec-intro">Vérification des services…</p>';
+  try{
+    const r=await api({mode:"health"});
+    const tag={ok:'<span class="tag ok">actif</span>',absent:'<span class="tag mid">non configuré</span>',erreur:'<span class="tag no">à corriger</span>'};
+    box.innerHTML=`<div class="tbl-wrap"><table><thead><tr><th>Service</th><th class="c">État</th><th>Détail</th></tr></thead><tbody>${(r.checks||[]).map(c=>`<tr><td><b>${esc(c.label)}</b></td><td class="c">${tag[c.state]||esc(c.state)}</td><td>${esc(c.detail||"")}${c.fix?" — "+esc(c.fix):""}</td></tr>`).join("")}</tbody></table></div>
+      <p class="sec-intro">Vérifié à ${esc(new Date(r.checkedAt).toLocaleTimeString("fr-CA",{hour:"2-digit",minute:"2-digit"}))}. Chaque service reçoit un appel léger, sans frais. « Non configuré » n'est pas une panne : la section correspondante du rapport reste simplement vide.</p>`;
+  }catch(e){ box.innerHTML='<div class="note"><b>Vérification impossible.</b> '+esc(e.message||String(e))+'</div>'; }
+  finally{ btn.disabled=false; }
+}
+// Corrections prêtes à coller : titres et descriptions proposés par Claude à
+// partir du texte réel de chaque page, quatre pages par appel. À relire.
+async function runFixes(btn){
+  const m=currentModel; if(!m||!m.fixTargets?.length) return;
+  btn.disabled=true; const total=m.fixTargets.length; m.fixes=m.fixes||new Map(); let failed="";
+  for(let i=0;i<total;i+=4){
+    btn.textContent="Rédaction en cours… "+Math.min(i,total)+"/"+total;
+    const batch=m.fixTargets.slice(i,i+4).map(t=>({url:t.url,title:t.title,h1:t.h1,desc:t.desc,excerpt:t.excerpt,needTitle:!!t.needTitle,needDesc:!!t.needDesc}));
+    const r=await api({mode:"fixes"},{site:m.clientName||m.origin.replace(/^https?:\/\//,""),pages:batch}).catch(e=>({available:false,error:e.message}));
+    if(r&&r.available) for(const f of r.fixes||[]) m.fixes.set(f.url,f); else { failed=r?.error||r?.reason||"erreur"; if(/unauthorized|not_configured/.test(r?.reason||"")) break; }
+  }
+  const box=document.getElementById("fixesBox"); if(box) box.innerHTML=fixesInnerHtml(m,failed);
+}
+function fixesInnerHtml(m,failed){
+  const done=m.fixes&&m.fixes.size;
+  if(!done) return `<p class="sec-intro screen-only">${m.disc.config?.summary?`<button class="btn ghost" onclick="runFixes(this)">Rédiger les corrections de ${plur(m.fixTargets.length,"page","pages")} avec Claude</button>`:"Clé Claude absente dans Netlify (ANTHROPIC_API_KEY) : les corrections ne peuvent pas être rédigées."}${failed?" Dernier essai : "+esc(failed)+".":""} Liste des pages concernées : ${m.fixTargets.slice(0,12).map(t=>"<code>"+esc(short(t.url,m.origin))+"</code>").join(", ")}${m.fixTargets.length>12?"…":""}</p>`;
+  const cell=(v,lo,hi)=>v?`<span class="fix-cell" contenteditable="true" spellcheck="true" oninput="this.nextElementSibling.textContent=this.textContent.trim().length+' caractères'">${esc(v)}</span><span class="fix-len">${v.length} caractères${v.length<lo||v.length>hi?" — hors cible ("+lo+" à "+hi+")":""}</span>`:"—";
+  const rows=m.fixTargets.map(t=>{const f=m.fixes.get(t.url); if(!f) return ""; return `<tr><td class="pg">${esc(short(t.url,m.origin))}<span class="fix-len">${esc(t.why.join(" · "))}</span></td><td>${t.needTitle?cell(f.title,30,60):"—"}</td><td>${t.needDesc?cell(f.description,120,155):"—"}</td></tr>`;}).join("");
+  return `<p class="sec-intro"><b>Propositions rédigées par Claude à partir du texte de chaque page, à relire avant de les coller.</b> Rien n'est publié par l'outil. Le texte se corrige directement dans le tableau ; « — » veut dire que la page n'en avait pas besoin ou que son texte ne permettait pas de rédiger sans inventer.</p>
+    <div class="tbl-wrap"><table><thead><tr><th>Page</th><th>Titre SEO proposé</th><th>Méta description proposée</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${m.fixes.size<m.fixTargets.length?`<p class="sec-intro screen-only"><button class="btn ghost" onclick="runFixes(this)">Rédiger les ${m.fixTargets.length-m.fixes.size} pages restantes</button>${failed?" Dernier essai : "+esc(failed)+".":""}</p>`:""}`;
+}
 // Fichier de travail : une ligne par constat et par emplacement, puis une
 // ligne par photo à décrire et par page. Point-virgule et BOM pour qu'Excel
 // en français l'ouvre directement.
@@ -2740,6 +2820,7 @@ function exportCsv(){
     if(!where.length) rows.push(["Constat",sevLabel[i.sev]||i.sev,text(i.title),"",text(i.body).slice(0,300),text(i.effort),text(i.gain)]);
     for(const w of where) rows.push(["Constat",sevLabel[i.sev]||i.sev,text(i.title),w,"",text(i.effort),text(i.gain)]);
   }
+  for(const t of m.fixTargets||[]){ const f=m.fixes?.get(t.url); if(f){ if(f.title) rows.push(["Correction proposée","","Titre SEO",t.url,f.title,"",""]); if(f.description) rows.push(["Correction proposée","","Méta description",t.url,f.description,"",""]); } }
   for(const g of m.imgPages||[]) for(const f of g.files||[]) rows.push(["Photo à décrire","Important","Texte alternatif manquant",g.url,f,"~2 min","Google Images + accessibilité"]);
   for(const p of m.pages||[]) rows.push(["Page","",p.title||"(sans titre)",p.url,"titre "+(p.titleLen||0)+" car. · description "+(p.descLen||0)+" car. · "+(p.h1Count||0)+" H1 · "+(p.words||0)+" mots","",""]);
   const csv="\ufeff"+rows.map(r=>r.map(cell).join(";")).join("\r\n");
@@ -2981,6 +3062,7 @@ function renderReport(m){
       <summary class="iss-head"><h4>${i.title}</h4><span class="sev-tag ${i.sev}">${i.sev==="crit"?"Critique":i.sev==="warn"?"Important":"Opportunité"}</span><span class="iss-meta">⏱ ${i.effort||"—"} · 🎯 ${i.gain||"—"}</span></summary>
       <div class="iss-body">
         <p>${i.body}</p>
+        ${i.src?`<p class="iss-src">Source : <a href="${esc(i.src.url)}" target="_blank" rel="noopener">${esc(i.src.label)}</a></p>`:""}
         ${i.where?.length?`<div class="block"><div class="block-lab">Où exactement</div><div class="where">${whereList(i.where)}</div></div>`:""}
         ${i.steps?.length?`<div class="block"><div class="block-lab">Comment corriger</div><ol class="steps">${i.steps.map(s=>`<li>${s}</li>`).join("")}</ol></div>`:""}
         <div class="effort"><span class="chip">⏱ Effort : <b>${i.effort||"—"}</b></span><span class="chip">🎯 Gain : <b>${i.gain||"—"}</b></span></div>
@@ -3279,6 +3361,9 @@ function renderReport(m){
     ${m.wins.length?`
     <div class="sec-h"><h3>Ce qui va déjà bien</h3><span class="cnt">${m.wins.length}</span><div class="rule"></div></div>
     <div class="wins">${m.wins.map(([t,d])=>`<div class="win"><div class="ic">✓</div><div><b>${esc(t)}</b> <span>— ${esc(d)}</span></div></div>`).join("")}</div>`:""}
+
+    ${m.fixTargets.length?`<div class="sec-h"><h3>Corrections prêtes à coller</h3><span class="cnt">${m.fixTargets.length}</span><div class="rule"></div></div>
+    <div id="fixesBox">${fixesInnerHtml(m,"")}</div>`:""}
 
     <div class="sec-h"><h3>Plan d'action recommandé</h3><div class="rule"></div></div>
     <div class="plan">${planRows.map(([ph,what,gain])=>`<div class="prow"><div class="ph">${ph}</div><div class="what">${what}</div><div class="gain">${gain}</div></div>`).join("")}</div>
