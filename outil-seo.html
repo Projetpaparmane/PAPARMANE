@@ -1278,7 +1278,9 @@ function buildModel(origin, disc, pagesAll, linkResults, llmsLinkResults, option
   // Exemple d'ALT personnalisé : nom du client et ville quand on les connaît.
   const _clientForAlt=String(options.clientName||pagesAll.map(p=>p.nap?.schema?.name).find(Boolean)||"").trim().slice(0,60);
   const _cityForAlt=cityFromAddress(disc.places?.match?.address)||cityFromAddress(pagesAll.map(p=>p.nap?.schema?.address).find(Boolean))||cityFromAddress(pagesAll.flatMap(p=>p.nap?.addressSnippets||[])[0])||"";
-  const altExample=_clientForAlt&&_cityForAlt?"« L'équipe de "+esc(_clientForAlt)+" devant ses locaux à "+esc(_cityForAlt)+" »":_clientForAlt?"« L'équipe de "+esc(_clientForAlt)+" au travail »":_cityForAlt?"« Vitrine du commerce, rue principale à "+esc(_cityForAlt)+" »":"« Deux personnes en rencontre autour d'une table »";
+  // Élision : « l'équipe d'Au Balcon », pas « de Au Balcon ».
+  const _deClient=(/^[aeiouyhàâäéèêëîïôöùûü]/i.test(_clientForAlt)?"d'":"de ")+esc(_clientForAlt);
+  const altExample=_clientForAlt&&_cityForAlt?"« L'équipe "+_deClient+" devant ses locaux à "+esc(_cityForAlt)+" »":_clientForAlt?"« L'équipe "+_deClient+" au travail »":_cityForAlt?"« Vitrine du commerce, rue principale à "+esc(_cityForAlt)+" »":"« Deux personnes en rencontre autour d'une table »";
 
   // ---- Doublons titres / descriptions ----
   const groupBy=(key)=>{ const m={}; for(const p of pages){ const v=p[key]; if(!v)continue; (m[v]??=[]).push(p);} return Object.values(m).filter(g=>g.length>1); };
