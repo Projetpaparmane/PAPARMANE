@@ -47,7 +47,7 @@
           "name": "Visioconférence",
           "description": "Rencontres et suivis de projet en visioconférence partout au Québec"
         },
-        "knowsAbout": ["WordPress", "Shopify", "Odoo", "Webflow", "Yapla", "SEO", "Visibilité dans les assistants IA", "Loi 25", "Hébergement web", "Branding", "Audit de site web", "Entretien de sites web", "Sécurité web", "Vitesse de site web", "SEO local", "Réseaux sociaux", "Migration de site web"]
+        "knowsAbout": ["WordPress", "Shopify", "Odoo", "Webflow", "Yapla", "SEO", "Visibilité dans les assistants IA", "Loi 25", "Hébergement web", "Branding", "Audit de site web", "Entretien de sites web", "Sécurité web", "Vitesse de site web", "SEO local", "Campagnes sur les réseaux sociaux", "Migration de site web"]
       },
       {
         "@type": "WebSite",
@@ -661,7 +661,7 @@
         <li class="service reveal"><span class="service__n">21</span><h3>Sécurité</h3><p>Site piraté? Je le nettoie et je le barre.</p></li>
         <li class="service reveal"><span class="service__n">22</span><h3>Vitesse</h3><p>Un site qui charge avant que ton client s'impatiente.</p></li>
         <li class="service reveal"><span class="service__n">23</span><h3>SEO local</h3><p>Ta fiche Google au top : être trouvé à côté de chez toi.</p></li>
-        <li class="service reveal"><span class="service__n">24</span><h3>Réseaux sociaux</h3><p>Des publications qui te ressemblent, sans y passer tes soirées.</p></li>
+        <li class="service reveal"><span class="service__n">24</span><h3>Campagnes RS</h3><p>Des campagnes Facebook et Instagram qui rejoignent les bonnes personnes.</p></li>
         <li class="service reveal"><span class="service__n">25</span><h3>Migration</h3><p>Changer de plateforme sans rien perdre en chemin.</p></li>
         <li class="service service--fin reveal"><span class="service__n">26</span><h3>Le reste</h3><p>Un projet bizarre? Probablement oui. Écris-moi.</p></li>
       </ul>
@@ -853,7 +853,7 @@
     <h2 class="reveal">Passe du temps sur mon <span class="o">site.</span></h2>
     <p class="lead ecrit"><span class="si-souris">Attrape les paparmanes, lance-les! Moi, je n'ai pas le temps.</span><span class="si-tactile">Touche les paparmanes pour les faire sauter! Moi, je n'ai pas le temps.</span></p>
     <div class="stage" id="stage">
-      <canvas id="drop" role="img" aria-label="Services : branding, sites web, infolettres, SEO, GEO, Astro, hébergement, TI, développement d'applications, Shopify, WordPress, Odoo, Webflow, Yapla, audit de site, entretien, sécurité, vitesse, SEO local, réseaux sociaux, migration, Loi 25, photographie, e-commerce"></canvas>
+      <canvas id="drop" role="img" aria-label="Services : branding, sites web, infolettres, SEO, GEO, Astro, hébergement, TI, développement d'applications, Shopify, WordPress, Odoo, Webflow, Yapla, audit de site, entretien, sécurité, vitesse, SEO local, campagnes sur les réseaux sociaux, migration, Loi 25, photographie, e-commerce"></canvas>
       <div class="stage__hint"><span class="stage__compte"></span></div>
       <p class="stage__joke" aria-live="polite"></p>
     </div>
@@ -1854,7 +1854,7 @@
     if (typeof Matter === 'undefined') return;
     const { Engine, Runner, World, Bodies, Body, Mouse, MouseConstraint, Events, Query } = Matter;
 
-    const LABELS = ["Branding","Sites web","Infolettres","SEO","GEO","Astro","Hébergement","TI","Dév. app","Shopify","WordPress","Odoo","Webflow","Yapla","Audit","Entretien","Sécurité","Vitesse","SEO local","Réseaux sociaux","Migration","Loi 25","Photographie","E-commerce"];
+    const LABELS = ["Branding","Sites web","Infolettres","SEO","GEO","Astro","Hébergement","TI","Dév. app","Shopify","WordPress","Odoo","Webflow","Yapla","Audit","Entretien","Sécurité","Vitesse","SEO local","Campagnes RS","Migration","Loi 25","Photographie","E-commerce"];
     const TILT = 0.55;      // rapport hauteur/largeur de la face vue en perspective
     const DEPTH = 0.32;     // épaisseur de la tranche (fraction du rayon)
 
@@ -1978,7 +1978,7 @@
       'Sécurité': ['Tentative de piratage bloquée. C\'était juste toi.', 'Pare-feu activé. La paparmane a passé quand même.'],
       'Vitesse': ['Chargée en 0,2 seconde. Lancée en 0,1.', 'Plus rapide que mon site. Pas dur.'],
       'SEO local': ['Trouvée sur Google Maps : à 3 pixels d\'ici.', 'Première position… au fond de la boîte.'],
-      'Réseaux sociaux': ['1 j\'aime. C\'est toi, hein?', 'Publication programmée : chute libre à 14 h.'],
+      'Campagnes RS': ['Campagne lancée. Portée : le fond de la boîte.', 'Ciblage : gens qui aiment les paparmanes. Tout le monde, donc.'],
       'Migration': ['Migrée vers le bas de l\'écran. Rien de perdu.', 'Déménagement réussi. Elle a juste pas pris l\'escalier.'],
       'Loi 25': ['As-tu eu son consentement avant de la lancer?', 'Lancer conforme à la Loi 25. Probablement.'],
       'Photographie': ['Bouge pas! … Trop tard, c\'est flou.', 'Clic! Belle photo de paparmane en vol.'],
