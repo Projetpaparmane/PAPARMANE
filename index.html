@@ -883,7 +883,7 @@
       <div class="foot__col">
         <h2 class="foot__titre">On se <span class="o">jase</span></h2>
         <ul class="foot__liste">
-          <li class="foot__ville">Drummondville (Québec)</li>
+          <li class="foot__ville">Basée à Drummondville, partout au Québec en visio</li>
           <li><a href="tel:+18198183440">819 818-3440</a></li>
           <li><a href="mailto:bonjour@paparmane.com">bonjour@paparmane.com</a></li>
           <li><a href="https://www.facebook.com/paparmane" rel="noopener">Facebook</a></li>
@@ -2139,5 +2139,34 @@
   </script>
 
   <!-- Cloudflare Web Analytics (sans témoins) --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "d5dd15af956a4dcdb6c7f6e5ff9b8ae5"}'></script><!-- End Cloudflare Web Analytics -->
+  <script>
+  /* Ordi : le bouton « Écrivez-moi », le badge rond et l'ordi partagent le même axe vertical */
+  (() => {
+    const btn = document.querySelector('.top__mail'), badge = document.querySelector('.hero .badge'),
+          ordi = document.querySelector('.ordi__corps'), hero = document.querySelector('.hero');
+    if (!btn || !badge || !ordi || !hero) return;
+    const large = matchMedia('(min-width:1000px)');
+    let attente = 0;
+    const aligner = () => {
+      attente = 0;
+      btn.style.marginRight = ''; badge.style.right = '';
+      if (!large.matches) return;
+      const o = ordi.getBoundingClientRect();
+      if (!o.width) return;
+      const axe = o.left + o.width * 132 / 330;              // centre de l'écran de l'ordi
+      const b = btn.getBoundingClientRect();
+      btn.style.marginRight = Math.max(0, b.left + b.width / 2 - axe) + 'px';
+      const h = hero.getBoundingClientRect(), r = badge.getBoundingClientRect();
+      badge.style.right = Math.max(0, h.right - axe - r.width / 2) + 'px';
+    };
+    const plusTard = () => { if (!attente) attente = requestAnimationFrame(aligner); };
+    addEventListener('resize', plusTard);
+    large.addEventListener ? large.addEventListener('change', plusTard) : large.addListener(plusTard);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(plusTard);
+    if ('ResizeObserver' in window) { const ro = new ResizeObserver(plusTard); ro.observe(btn); ro.observe(ordi); ro.observe(document.querySelector('.hero__rang') || hero); }
+    addEventListener('load', plusTard);
+    plusTard();
+  })();
+  </script>
 </body>
 </html>
