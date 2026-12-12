@@ -66,7 +66,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Press+Start+2P&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root{
-      --bg:#1a00a8; --bg2:#13007f; --text:#ffffff; --muted:#d2ccf7; --line:#3d27c2; --accent:#ff3535; --marin:#0a1633;
+      --bg:#1a00a8; --bg2:#13007f; --text:#ffffff; --muted:#d2ccf7; --line:#3d27c2; --accent:#ff3535;
       --display:"Bebas Neue","Arial Narrow",system-ui,sans-serif;
       --body:"Hanken Grotesk",system-ui,sans-serif;
       --pad:max(clamp(1.25rem,5vw,5rem), calc((100vw - 1120px) / 2));
@@ -195,7 +195,7 @@
       .dock__btn{padding:.55rem;font-size:1.05rem}
     }
     .pile--1{z-index:1}.pile--2{z-index:2;background:var(--bg)}.pile--3{z-index:3;background:#2c0f9c}.pile--4{z-index:4;background:#160470}.pile--5{z-index:5;background:var(--accent)}
-    .foot{position:relative;z-index:6;background:var(--marin)}
+    .foot{position:relative;z-index:6;background:var(--bg2)}
     .sec h2{font-size:clamp(2.8rem,5.4vw,4.8rem);margin-top:.9rem;line-height:.95}
     .sec h2 .o{color:var(--accent)}
     .sec .lead{color:var(--muted);margin-top:1rem;max-width:48ch;font-size:clamp(1.05rem,1.6vw,1.25rem)}
@@ -516,14 +516,14 @@
     .foot__titre .o{color:var(--accent)}
     .foot__col p{margin:0;color:rgba(255,255,255,.9)}
     .foot__col p + p{margin-top:.8rem}
-    .foot__col .foot__note{color:#aab4cf;font-size:.95rem}
+    .foot__col .foot__note{color:var(--muted);font-size:.95rem}
     .foot__liste{list-style:none;margin:0;padding:0;display:grid;gap:.55rem}
     .foot__liste a{font-weight:700;color:#fff;border-bottom:2px solid rgba(255,53,53,.7);transition:color .2s,border-color .2s}
     .foot__liste a:hover,.foot__liste a:focus-visible{color:var(--accent);border-color:var(--accent)}
     .foot__ville{font-weight:700}
     .foot .chrono{display:block}
     .foot .chrono b{color:var(--accent)}
-    .foot__bas{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 1.5rem;margin-top:clamp(2.5rem,5vw,4rem);padding-top:1.4rem;border-top:1px solid rgba(255,255,255,.18);font-size:.95rem;color:#aab4cf}
+    .foot__bas{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 1.5rem;margin-top:clamp(2.5rem,5vw,4rem);padding-top:1.4rem;border-top:1px solid rgba(255,255,255,.18);font-size:.95rem;color:var(--muted)}
     .foot__bas b{color:#fff;font-weight:700}
     @media (max-width:820px){
       .foot__grille{grid-template-columns:1fr;gap:2.4rem}
