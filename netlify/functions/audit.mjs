@@ -2356,7 +2356,24 @@ async function placesLookup(query, domain) {
       // Google joint un code précis à son refus (ErrorInfo.reason) : c'est lui
       // qui dit quoi corriger, pas la phrase générale « permission refusée ».
       const { code, error } = googleRefusal(data, res.status, key, "Places API (New)", "GOOGLE_PLACES_API_KEY");
-      return { configured: true, available: false, reason: "places_error", code, error };
+      // Refus sans code précis : l'outil refait la même recherche en version
+      // gratuite (identifiants seulement). Si elle passe, la clé est bonne et
+      // c'est la facturation qui bloque les données payantes ; sinon c'est la clé.
+      let verdict = "";
+      if (res.status === 403 && (!code || code === "PERMISSION_DENIED")) {
+        try {
+          const probe = await fetch("https://places.googleapis.com/v1/places:searchText", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Goog-Api-Key": key, "X-Goog-FieldMask": "places.id" },
+            body: JSON.stringify({ textQuery: String(query).slice(0, 120), maxResultCount: 1 }),
+            signal: AbortSignal.timeout(2500),
+          });
+          verdict = probe.ok
+            ? " · DIAGNOSTIC : la clé est bonne (la recherche gratuite passe), mais Google refuse les données payantes (téléphone, adresse, avis). Cause la plus probable : le compte de facturation est encore en « essai gratuit ». Correction : Google Cloud → Facturation → activer le compte complet (bouton « Activer » ou « Mettre à niveau »)."
+            : " · DIAGNOSTIC : Google refuse cette clé même pour une recherche gratuite. Correction : dans Google Cloud → Identifiants, vérifier que la clé affichée se termine par les mêmes quatre caractères ; sinon coller la bonne clé dans Netlify (GOOGLE_PLACES_API_KEY) et redéployer.";
+        } catch { verdict = " · diagnostic non concluant (pas de réponse de Google au second essai)"; }
+      }
+      return { configured: true, available: false, reason: "places_error", code, error: error + verdict };
     }
     const places = (data.places || []).map(p => ({
       id: String(p.id || ""), name: String(p.displayName?.text || ""), address: String(p.formattedAddress || ""), phone: String(p.nationalPhoneNumber || ""),
