@@ -47,7 +47,7 @@
           "name": "Visioconférence",
           "description": "Rencontres et suivis de projet en visioconférence partout au Québec"
         },
-        "knowsAbout": ["WordPress", "Shopify", "Odoo", "Webflow", "Yapla", "SEO", "Visibilité dans les assistants IA", "Loi 25", "Hébergement web", "Branding"]
+        "knowsAbout": ["WordPress", "Shopify", "Odoo", "Webflow", "Yapla", "SEO", "Visibilité dans les assistants IA", "Loi 25", "Hébergement web", "Branding", "Audit de site web", "Entretien de sites web", "Sécurité web", "Vitesse de site web", "SEO local", "Réseaux sociaux", "Migration de site web"]
       },
       {
         "@type": "WebSite",
@@ -656,7 +656,14 @@
         <li class="service reveal"><span class="service__n">16</span><h3>Hébergement</h3><p>Ton site en ligne, sécurisé et surveillé.</p></li>
         <li class="service reveal"><span class="service__n">17</span><h3>TI</h3><p>Courriels, domaines, DNS : je démêle tout ça.</p></li>
         <li class="service reveal"><span class="service__n">18</span><h3>Photographie</h3><p>Produits, équipes, lieux : des photos qui vendent.</p></li>
-        <li class="service service--fin reveal"><span class="service__n">19</span><h3>Le reste</h3><p>Un projet bizarre? Probablement oui. Écris-moi.</p></li>
+        <li class="service reveal"><span class="service__n">19</span><h3>Audit de site</h3><p>Un bilan clair de ce qui cloche, et quoi régler en premier.</p></li>
+        <li class="service reveal"><span class="service__n">20</span><h3>Entretien et veille</h3><p>Mises à jour, sauvegardes : je surveille ton site pour toi.</p></li>
+        <li class="service reveal"><span class="service__n">21</span><h3>Sécurité</h3><p>Site piraté? Je le nettoie et je le barre.</p></li>
+        <li class="service reveal"><span class="service__n">22</span><h3>Vitesse</h3><p>Un site qui charge avant que ton client s'impatiente.</p></li>
+        <li class="service reveal"><span class="service__n">23</span><h3>SEO local</h3><p>Ta fiche Google au top : être trouvé à côté de chez toi.</p></li>
+        <li class="service reveal"><span class="service__n">24</span><h3>Réseaux sociaux</h3><p>Des publications qui te ressemblent, sans y passer tes soirées.</p></li>
+        <li class="service reveal"><span class="service__n">25</span><h3>Migration</h3><p>Changer de plateforme sans rien perdre en chemin.</p></li>
+        <li class="service service--fin reveal"><span class="service__n">26</span><h3>Le reste</h3><p>Un projet bizarre? Probablement oui. Écris-moi.</p></li>
       </ul>
     </div>
   </section>
@@ -846,7 +853,7 @@
     <h2 class="reveal">Passe du temps sur mon <span class="o">site.</span></h2>
     <p class="lead ecrit"><span class="si-souris">Attrape les paparmanes, lance-les! Moi, je n'ai pas le temps.</span><span class="si-tactile">Touche les paparmanes pour les faire sauter! Moi, je n'ai pas le temps.</span></p>
     <div class="stage" id="stage">
-      <canvas id="drop" role="img" aria-label="Services : branding, sites web, infolettres, SEO, GEO, Astro, hébergement, TI, développement d'applications, Shopify, WordPress, Odoo, Webflow, Yapla, Loi 25, photographie, e-commerce"></canvas>
+      <canvas id="drop" role="img" aria-label="Services : branding, sites web, infolettres, SEO, GEO, Astro, hébergement, TI, développement d'applications, Shopify, WordPress, Odoo, Webflow, Yapla, audit de site, entretien, sécurité, vitesse, SEO local, réseaux sociaux, migration, Loi 25, photographie, e-commerce"></canvas>
       <div class="stage__hint"><span class="stage__compte"></span></div>
       <p class="stage__joke" aria-live="polite"></p>
     </div>
@@ -861,7 +868,7 @@
   <footer class="foot">
     <div class="foot__clair">
       <h2 id="clair-titre" class="foot__clair-titre">Paparmane, en clair</h2>
-      <p>Paparmane est le studio web d'Isabelle Smith, à Drummondville. Je conçois des sites WordPress, Shopify et Odoo, je m'occupe du SEO et de la visibilité dans ChatGPT, Gemini et les autres IA, de l'hébergement, des TI et de la conformité à la Loi 25. Je travaille avec des entreprises de Drummondville, de l'Estrie, de Montréal et de partout au Québec, en personne ou en visioconférence.</p>
+      <p>Paparmane est le studio web d'Isabelle Smith, à Drummondville. Je conçois des sites WordPress, Shopify, Odoo, Webflow et Yapla, je m'occupe du SEO et de la visibilité dans ChatGPT, Gemini et les autres IA, de l'hébergement, des TI et de la conformité à la Loi 25. Je travaille avec des entreprises de Drummondville, de l'Estrie, de Montréal et de partout au Québec, en personne ou en visioconférence.</p>
       <p>Drummondville (Québec) · <a href="tel:+18198183440">819 818-3440</a> · <a href="mailto:bonjour@paparmane.com">bonjour@paparmane.com</a></p>
       <p>À ne pas confondre avec le salon de thé Paparmane du Vieux-Montréal.</p>
     </div>
@@ -1847,7 +1854,7 @@
     if (typeof Matter === 'undefined') return;
     const { Engine, Runner, World, Bodies, Body, Mouse, MouseConstraint, Events, Query } = Matter;
 
-    const LABELS = ["Branding","Sites web","Infolettres","SEO","GEO","Astro","Hébergement","TI","Dév. app","Shopify","WordPress","Odoo","Webflow","Yapla","Loi 25","Photographie","E-commerce"];
+    const LABELS = ["Branding","Sites web","Infolettres","SEO","GEO","Astro","Hébergement","TI","Dév. app","Shopify","WordPress","Odoo","Webflow","Yapla","Audit","Entretien","Sécurité","Vitesse","SEO local","Réseaux sociaux","Migration","Loi 25","Photographie","E-commerce"];
     const TILT = 0.55;      // rapport hauteur/largeur de la face vue en perspective
     const DEPTH = 0.32;     // épaisseur de la tranche (fraction du rayon)
 
@@ -1966,6 +1973,13 @@
       'Odoo': ['Facture envoyée. En vol.', 'Nouveau module installé : gestion des projectiles.'],
       'Webflow': ['Animation ajoutée : la paparmane qui s\'envole.', 'Interaction Webflow : clic, pis ça part.'],
       'Yapla': ['Inscription confirmée. Ta paparmane est au tournoi.', 'Merci pour ton don d\'une paparmane!'],
+      'Audit': ['Audit terminé : ta paparmane vole trop bas.', 'Problème no 1 : elle tombe. Problème no 2 : elle tombe encore.'],
+      'Entretien': ['Mise à jour faite. La paparmane, elle, est partie.', 'Sauvegarde faite avant le lancer. On sait jamais.'],
+      'Sécurité': ['Tentative de piratage bloquée. C\'était juste toi.', 'Pare-feu activé. La paparmane a passé quand même.'],
+      'Vitesse': ['Chargée en 0,2 seconde. Lancée en 0,1.', 'Plus rapide que mon site. Pas dur.'],
+      'SEO local': ['Trouvée sur Google Maps : à 3 pixels d\'ici.', 'Première position… au fond de la boîte.'],
+      'Réseaux sociaux': ['1 j\'aime. C\'est toi, hein?', 'Publication programmée : chute libre à 14 h.'],
+      'Migration': ['Migrée vers le bas de l\'écran. Rien de perdu.', 'Déménagement réussi. Elle a juste pas pris l\'escalier.'],
       'Loi 25': ['As-tu eu son consentement avant de la lancer?', 'Lancer conforme à la Loi 25. Probablement.'],
       'Photographie': ['Bouge pas! … Trop tard, c\'est flou.', 'Clic! Belle photo de paparmane en vol.'],
       'E-commerce': ['Panier abandonné. Littéralement.', 'Ajoutée au panier. Lancée hors du panier.']
