@@ -2327,7 +2327,30 @@ async function placesLookup(query, domain) {
       signal: AbortSignal.timeout(6000),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) return { configured: true, available: false, reason: "places_error", error: data.error?.message || ("Erreur " + res.status) };
+    if (!res.ok) {
+      // Google joint un code précis à son refus (ErrorInfo.reason) : c'est lui
+      // qui dit quoi corriger, pas la phrase générale « permission refusée ».
+      const info = (data.error?.details || []).find(d => d && d.reason) || {};
+      const code = String(info.reason || data.error?.status || "");
+      const meta = info.metadata || {};
+      const CAUSES = {
+        API_KEY_SERVICE_BLOCKED: "la clé n'autorise pas « Places API (New) » : dans Google Cloud → Identifiants → la clé → Restrictions relatives aux API, cocher « Places API (New) » puis Enregistrer",
+        API_KEY_HTTP_REFERRER_BLOCKED: "la clé est limitée à des sites web : dans Google Cloud → Identifiants → la clé → Restrictions relatives aux applications, choisir « Aucun »",
+        API_KEY_IP_ADDRESS_BLOCKED: "la clé est limitée à des adresses IP : dans Google Cloud → Identifiants → la clé → Restrictions relatives aux applications, choisir « Aucun »",
+        API_KEY_ANDROID_APP_BLOCKED: "la clé est limitée à une application Android : choisir « Aucun » dans les restrictions d'application",
+        API_KEY_IOS_APP_BLOCKED: "la clé est limitée à une application iOS : choisir « Aucun » dans les restrictions d'application",
+        SERVICE_DISABLED: "« Places API (New) » n'est pas activée dans le projet de la clé : Google Cloud → Bibliothèque → Places API (New) → Activer",
+        BILLING_DISABLED: "la facturation n'est pas active pour le projet de la clé : Google Cloud → Facturation → associer ou activer le compte",
+        API_KEY_INVALID: "la clé enregistrée dans Netlify (GOOGLE_PLACES_API_KEY) n'existe pas ou a été supprimée : y coller la clé actuelle, puis redéployer",
+        RATE_LIMIT_EXCEEDED: "quota de requêtes dépassé pour cette clé",
+        CONSUMER_INVALID: "le projet Google Cloud de la clé est fermé ou invalide",
+      };
+      const project = String(meta.consumer || "").replace(/^projects\//, "");
+      const error = (CAUSES[code] || data.error?.message || ("Erreur " + res.status))
+        + (code ? " [code Google : " + code + (meta.service ? " · " + meta.service : "") + (project ? " · projet " + project : "") + "]" : "")
+        + " · clé utilisée : …" + String(key).slice(-4);
+      return { configured: true, available: false, reason: "places_error", code, error };
+    }
     const places = (data.places || []).map(p => ({
       id: String(p.id || ""), name: String(p.displayName?.text || ""), address: String(p.formattedAddress || ""), phone: String(p.nationalPhoneNumber || ""),
       website: String(p.websiteUri || ""), rating: p.rating ?? null, reviews: Number(p.userRatingCount || 0),
