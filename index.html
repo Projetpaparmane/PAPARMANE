@@ -515,11 +515,11 @@
     .intro.fini{opacity:0;transition:opacity .45s ease-out}
     .accroche body{animation:accroche .6s steps(1) both}
     @keyframes accroche{0%{transform:translate(-12px,0) skewX(5deg);filter:hue-rotate(90deg) contrast(1.4)}20%{transform:translate(9px,3px) skewX(-4deg);filter:hue-rotate(-70deg) saturate(1.6)}40%{transform:translate(-5px,-2px);filter:contrast(1.3)}60%{transform:translate(3px,0) skewX(1deg);filter:none}80%{transform:translate(-1px,0)}100%{transform:none;filter:none}}
-    .clair{position:relative;z-index:6;background:var(--accent);padding:0 var(--pad) 2.5rem;color:#fff}
-    .clair h2{font-size:clamp(1.6rem,2.6vw,2.2rem);line-height:1;margin-bottom:.8rem}
-    .clair p{max-width:68ch;font-size:.98rem;color:rgba(255,255,255,.92)}
-    .clair p + p{margin-top:.6rem}
-    .clair a{border-bottom:1px solid rgba(255,255,255,.6)}
+    .foot__clair{flex:1 1 100%;padding-bottom:1.4rem;margin-bottom:.4rem;border-bottom:1px solid rgba(255,255,255,.2);font-size:.82rem;line-height:1.55}
+    .foot__clair-titre{font-family:inherit;font-size:.82rem;font-weight:700;letter-spacing:.04em;margin:0 0 .35rem;color:inherit}
+    .foot__clair p{max-width:90ch;margin:0}
+    .foot__clair p + p{margin-top:.3rem}
+    .foot__clair a{color:inherit;border-bottom:1px solid rgba(255,255,255,.45)}
   </style>
 </head>
 <body>
@@ -857,14 +857,14 @@
     <a href="mailto:bonjour@paparmane.com" class="cta__mail">bonjour@paparmane.com</a>
   </section>
 
-  <section class="clair" aria-labelledby="clair-titre">
-    <h2 id="clair-titre">Paparmane, en clair</h2>
-    <p>Paparmane est le studio web d'Isabelle Smith, à Drummondville. Je conçois des sites WordPress, Shopify et Odoo, je m'occupe du SEO et de la visibilité dans ChatGPT, Gemini et les autres IA, de l'hébergement, des TI et de la conformité à la Loi 25. Je travaille avec des entreprises de Drummondville, de l'Estrie, de Montréal et de partout au Québec, en personne ou en visioconférence.</p>
-    <p>Drummondville (Québec) · <a href="tel:+18198183440">819 818-3440</a> · <a href="mailto:bonjour@paparmane.com">bonjour@paparmane.com</a></p>
-    <p>À ne pas confondre avec le salon de thé Paparmane du Vieux-Montréal.</p>
-  </section>
 
   <footer class="foot">
+    <div class="foot__clair">
+      <h2 id="clair-titre" class="foot__clair-titre">Paparmane, en clair</h2>
+      <p>Paparmane est le studio web d'Isabelle Smith, à Drummondville. Je conçois des sites WordPress, Shopify et Odoo, je m'occupe du SEO et de la visibilité dans ChatGPT, Gemini et les autres IA, de l'hébergement, des TI et de la conformité à la Loi 25. Je travaille avec des entreprises de Drummondville, de l'Estrie, de Montréal et de partout au Québec, en personne ou en visioconférence.</p>
+      <p>Drummondville (Québec) · <a href="tel:+18198183440">819 818-3440</a> · <a href="mailto:bonjour@paparmane.com">bonjour@paparmane.com</a></p>
+      <p>À ne pas confondre avec le salon de thé Paparmane du Vieux-Montréal.</p>
+    </div>
     <span>© 2013–2026 Paparmane — Studio créatif</span>
     <span class="chrono" aria-live="off">Tu es ici depuis <b class="chrono__t">0:00</b>. Déjà plus longtemps que moi sur mon propre site.</span>
     <span>Ce site a été fait vite. Assumé. Dernière mise à jour : entre deux clients.</span>
