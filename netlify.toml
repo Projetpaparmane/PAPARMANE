@@ -38,3 +38,121 @@
   to = "/404.html"
   status = 404
   force = true
+
+# llms.txt : servi en texte brut lisible par les IA.
+[[headers]]
+  for = "/llms.txt"
+  [headers.values]
+    Content-Type = "text/plain; charset=utf-8"
+
+# Anciennes pages du gabarit (fausse adresse au Texas) retirées : on renvoie vers l'accueil.
+[[redirects]]
+  from = "/about.html"
+  to = "/"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/about"
+  to = "/"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/blog.html"
+  to = "/"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/blog"
+  to = "/"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/blog-details.html"
+  to = "/"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/blog-details"
+  to = "/"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/contact.html"
+  to = "/"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/contact"
+  to = "/"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/faq.html"
+  to = "/"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/faq"
+  to = "/"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/portfolio.html"
+  to = "/"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/portfolio"
+  to = "/"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/portfolio-details.html"
+  to = "/"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/portfolio-details"
+  to = "/"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/services.html"
+  to = "/"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/services"
+  to = "/"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/service-details.html"
+  to = "/"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/service-details"
+  to = "/"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/team.html"
+  to = "/"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/team"
+  to = "/"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/team-details.html"
+  to = "/"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/team-details"
+  to = "/"
+  status = 301
+  force = true
