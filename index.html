@@ -3,8 +3,62 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Paparmane — Studio créatif</title>
-  <meta name="description" content="Paparmane — studio créatif web. Branding, sites WordPress, Shopify et Odoo, applications web, infolettres, SEO & GEO, Loi 25, hébergement, TI. Mon site est vide : je suis trop occupée sur vos projets." />
+  <title>Paparmane · Agence web, SEO et IA · Drummondville, Estrie, Montréal</title>
+  <meta name="description" content="Studio web à Drummondville : sites WordPress, Shopify et Odoo, SEO et visibilité dans ChatGPT. Estrie, Montréal et tout le Québec en visio. Écris-moi." />
+  <link rel="canonical" href="https://paparmane.com/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="fr_CA" />
+  <meta property="og:site_name" content="Paparmane" />
+  <meta property="og:url" content="https://paparmane.com/" />
+  <meta property="og:title" content="Paparmane · Agence web, SEO et IA au Québec" />
+  <meta property="og:description" content="Studio web d'Isabelle Smith à Drummondville : WordPress, Shopify, Odoo, SEO et visibilité dans les IA. Estrie, Montréal et tout le Québec en visio." />
+  <meta name="twitter:card" content="summary" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": ["Organization", "ProfessionalService"],
+        "@id": "https://paparmane.com/#paparmane",
+        "name": "Paparmane",
+        "legalName": "LOCAL 705 INC.",
+        "url": "https://paparmane.com/",
+        "logo": "https://paparmane.com/assets/imgs/favicon-dot.svg",
+        "description": "Studio web à Drummondville : sites WordPress, Shopify et Odoo, SEO et visibilité dans les assistants IA, hébergement, TI et Loi 25. Estrie, Montréal et tout le Québec en visioconférence.",
+        "email": "bonjour@paparmane.com",
+        "telephone": "+1-819-818-3440",
+        "founder": {"@type": "Person", "name": "Isabelle Smith"},
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Drummondville",
+          "addressRegion": "QC",
+          "addressCountry": "CA"
+        },
+        "areaServed": [
+          {"@type": "City", "name": "Drummondville"},
+          {"@type": "AdministrativeArea", "name": "Centre-du-Québec"},
+          {"@type": "AdministrativeArea", "name": "Estrie"},
+          {"@type": "City", "name": "Montréal"},
+          {"@type": "State", "name": "Québec"}
+        ],
+        "availableChannel": {
+          "@type": "ServiceChannel",
+          "name": "Visioconférence",
+          "description": "Rencontres et suivis de projet en visioconférence partout au Québec"
+        },
+        "knowsAbout": ["WordPress", "Shopify", "Odoo", "SEO", "Visibilité dans les assistants IA", "Loi 25", "Hébergement web", "Branding"]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://paparmane.com/#site",
+        "url": "https://paparmane.com/",
+        "name": "Paparmane",
+        "inLanguage": "fr-CA",
+        "publisher": {"@id": "https://paparmane.com/#paparmane"}
+      }
+    ]
+  }
+  </script>
   <link rel="icon" type="image/svg+xml" href="assets/imgs/favicon-dot.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -469,6 +523,11 @@
     .intro.fini{opacity:0;transition:opacity .45s ease-out}
     .accroche body{animation:accroche .6s steps(1) both}
     @keyframes accroche{0%{transform:translate(-12px,0) skewX(5deg);filter:hue-rotate(90deg) contrast(1.4)}20%{transform:translate(9px,3px) skewX(-4deg);filter:hue-rotate(-70deg) saturate(1.6)}40%{transform:translate(-5px,-2px);filter:contrast(1.3)}60%{transform:translate(3px,0) skewX(1deg);filter:none}80%{transform:translate(-1px,0)}100%{transform:none;filter:none}}
+    .clair{position:relative;z-index:6;background:var(--accent);padding:0 var(--pad) 2.5rem;color:#fff}
+    .clair h2{font-size:clamp(1.6rem,2.6vw,2.2rem);line-height:1;margin-bottom:.8rem}
+    .clair p{max-width:68ch;font-size:.98rem;color:rgba(255,255,255,.92)}
+    .clair p + p{margin-top:.6rem}
+    .clair a{border-bottom:1px solid rgba(255,255,255,.6)}
   </style>
 </head>
 <body>
@@ -802,6 +861,13 @@
   <section class="cta pile pile--5" id="contact">
     <h2>Tu as un projet en tête? <br>Qui, lui, sera <span class="o">terminé.</span></h2>
     <a href="mailto:bonjour@paparmane.com" class="cta__mail">bonjour@paparmane.com</a>
+  </section>
+
+  <section class="clair" aria-labelledby="clair-titre">
+    <h2 id="clair-titre">Paparmane, en clair</h2>
+    <p>Paparmane est le studio web d'Isabelle Smith, à Drummondville. Je conçois des sites WordPress, Shopify et Odoo, je m'occupe du SEO et de la visibilité dans ChatGPT, Gemini et les autres IA, de l'hébergement, des TI et de la conformité à la Loi 25. Je travaille avec des entreprises de Drummondville, de l'Estrie, de Montréal et de partout au Québec, en personne ou en visioconférence.</p>
+    <p>Drummondville (Québec) · <a href="tel:+18198183440">819 818-3440</a> · <a href="mailto:bonjour@paparmane.com">bonjour@paparmane.com</a></p>
+    <p>À ne pas confondre avec le salon de thé Paparmane du Vieux-Montréal.</p>
   </section>
 
   <footer class="foot">

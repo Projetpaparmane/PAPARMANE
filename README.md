@@ -1,41 +1,29 @@
 # PAPARMANE
 
-Site vitrine d'agence créative / portfolio — design original inspiré de l'esthétique « Redox ».
-Construit avec [Astro](https://astro.build) et animé avec [GSAP](https://gsap.com).
+Site de Paparmane, le studio web d'Isabelle Smith à Drummondville : https://paparmane.com/
 
 ## Stack
 
-- **Astro 5** — génération de site statique, zéro JS par défaut
-- **GSAP + ScrollTrigger** — animations au scroll
-- **CSS pur** — thème sombre, design tokens via variables CSS
-- Déployé sur **Netlify**
+- **HTML statique écrit à la main** (`index.html`, CSS et JS en ligne), aucune étape de build
+- **Netlify** publie la racine du dépôt telle quelle (`publish = "."` dans `netlify.toml`)
+- **Fonctions Netlify** dans `netlify/functions/` (outil d'audit SEO, vectoriseur, veille)
 
-## Développement
+## Fichiers pour les moteurs et les IA
+
+- `robots.txt` : tout est permis, pointe vers le sitemap
+- `sitemap.xml` : écrit à la main, à mettre à jour (`lastmod`) quand la page change
+- `llms.txt` : fiche d'identité de Paparmane pour les assistants IA
+- Données structurées schema.org (JSON-LD) dans le `<head>` de `index.html`
+
+Garder le nom, l'adresse et le téléphone identiques partout : site, fiche Google, Facebook, LinkedIn, annuaires.
+
+## Développement local
 
 ```bash
-npm install       # installe les dépendances
-npm run dev       # serveur de dev sur http://localhost:4321
-npm run build     # build de production dans dist/
-npm run preview   # prévisualise le build
-```
-
-## Structure
-
-```
-src/
-  layouts/Layout.astro       # shell HTML, fonts, import du script
-  components/                # Header, Hero, Stats, About, Services, Work, Quote, Contact, Footer
-  pages/index.astro          # page d'accueil (assemble les composants)
-  scripts/main.js            # preloader, curseur, reveals, compteurs, marquee, tilt
-  styles/global.css          # thème + tous les styles
-public/favicon.svg
+npm install
+netlify dev       # site statique + fonctions
 ```
 
 ## Déploiement
 
-Le repo est connecté à Netlify. Chaque push sur `main` déclenche un build automatique
-(`npm run build` → publie `dist/`). Voir `netlify.toml`.
-
----
-
-Design & contenu = placeholders à personnaliser (textes, projets, coordonnées).
+Chaque push sur `main` est publié par Netlify.
