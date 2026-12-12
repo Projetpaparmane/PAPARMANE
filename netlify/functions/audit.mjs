@@ -537,6 +537,9 @@ const STOPWORDS = new Set((`a afin ai ainsi alors au aucun aussi autre aux avec 
   jour jours mois an ans annee annees heure heures semaine semaines minute minutes
   clique cliquer cliquez voir lire suite savoir menu fermer ouvrir suivant precedent envoyer telecharger retour haut bas
   taxe taxes tps tvq
+  prendre prenez prenons prend comprendre comprenez mettre mettez donner donnez trouver trouvez retrouver aller allez venir venez
+  souhaitez souhaite voulons devenir devient permet permettre aider aide aidons offrir offre offrons besoin besoins savez dire dit
+  evoluer avancer garder passer rester laisser parler penser sentir vivre
   will more all any how what when who also than then them they there here about been being does did most other some such only own same very just`).split(/\s+/).filter(Boolean));
 
 function extractKeywords(text) {
@@ -606,6 +609,8 @@ function inferFocusKeyword(title, h1, url, observedKeywords) {
   const headingSet = new Set([...titleTokens, ...h1Tokens]);
   const pathMatch = [...new Set(pathTokens.filter(token => headingSet.has(token)))];
   if (pathMatch.length) return pathMatch.slice(0, 3).join(" ");
+  // Repli sur le mot le plus fréquent : indice faible, signalé comme tel.
+  inferFocusKeyword.lastSource = "frequency";
   return observedKeywords.top[0]?.term || null;
 }
 
@@ -906,7 +911,9 @@ function analyzePage(url, html, finalUrl, response = {}) {
     schema: schemaContact ? { name: schemaContact.name || null, types: schemaContact.types || [], telephone: normalizePhone(schemaContact.telephone), telephoneRaw: schemaContact.telephone || null, address: schemaContact.address || null } : null,
   };
   const keywords = extractKeywords(bodyText);
+  inferFocusKeyword.lastSource = "headings";
   const focusKeyword = inferFocusKeyword(title, h1, finalUrl, keywords);
+  const focusSource = inferFocusKeyword.lastSource;
   const focusLabel = focusKeyword ? (keywords.top.find(k => k.term === focusKeyword)?.label || surfaceForStems(focusKeyword, [title || "", (h1 || []).join(" ")])) : null;
   // Extension SEO réellement installée, d'après sa signature dans le code.
   const seoPlugin = /yoast seo|yoast-schema-graph|wpseo/i.test(html) ? "Yoast SEO" : /rank math|rank-math|rankmath/i.test(html) ? "Rank Math" : /seopress/i.test(html) ? "SEOPress" : /all in one seo|aioseo/i.test(html) ? "All in One SEO" : /the seo framework/i.test(html) ? "The SEO Framework" : null;
@@ -945,7 +952,7 @@ function analyzePage(url, html, finalUrl, response = {}) {
     jsOnly,
     contentSignature: hashText(signatureBasis),
     pageState,
-    keywords: keywords.top, focusKeyword, focusLabel, seoPlugin,
+    keywords: keywords.top, focusKeyword, focusLabel, focusSource, seoPlugin,
     keywordAlignment: { title: inField(title), h1: inField(h1.join(" ")), desc: inField(desc) },
     contact: { emails, phones, socials, hasForm: /<form\b/i.test(html), ctas: [...new Set(ctas)].slice(0, 10) },
     sizeKB: Math.round(html.length / 1024),
