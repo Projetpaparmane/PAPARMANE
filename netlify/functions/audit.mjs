@@ -608,7 +608,7 @@ function inferFocusKeyword(title, h1, url, observedKeywords) {
   catch { /* URL déjà validée en amont */ }
   const headingSet = new Set([...titleTokens, ...h1Tokens]);
   const pathMatch = [...new Set(pathTokens.filter(token => headingSet.has(token)))];
-  if (pathMatch.length) return pathMatch.slice(0, 3).join(" ");
+  if (pathMatch.length) { inferFocusKeyword.lastSource = "path"; return pathMatch.slice(0, 3).join(" "); }
   // Repli sur le mot le plus fréquent : indice faible, signalé comme tel.
   inferFocusKeyword.lastSource = "frequency";
   return observedKeywords.top[0]?.term || null;
@@ -905,6 +905,7 @@ function analyzePage(url, html, finalUrl, response = {}) {
   }).filter(Boolean);
   const schemaContact = (schema.entities || []).find(e => e.telephone || e.address) || null;
   const nap = {
+    contact: isContactPage,
     phones: [...new Set([...phones.map(normalizePhone), ...textPhones].filter(Boolean))].slice(0, 6),
     postalCodes,
     addressSnippets,

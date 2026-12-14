@@ -1253,7 +1253,7 @@ function buildModel(origin, disc, pagesAll, linkResults, llmsLinkResults, option
   const focusGroups={};
   for(const p of keywordPages) if(p.focusKeyword&&p.focusKeyword.split(/\s+/).length>=2&&(p.words||0)>=80) (focusGroups[p.focusKeyword]??=[]).push(p);
   const cannibalization=Object.entries(focusGroups).filter(([,group])=>group.length>1);
-  const weakAlignment=keywordPages.filter(p=>(p.words||0)>=80&&p.focusKeyword&&!(p.focusSource==="frequency"&&!/\s/.test(p.focusKeyword))&&(!p.keywordAlignment?.title||!p.keywordAlignment?.h1));
+  const weakAlignment=keywordPages.filter(p=>(p.words||0)>=80&&p.focusKeyword&&!((p.focusSource==="frequency"||p.focusSource==="path")&&!/\s/.test(p.focusKeyword))&&(!p.keywordAlignment?.title||!p.keywordAlignment?.h1));
   const targetMap=(options.targetKeywords||[]).map(keyword=>{
     const k=norm(keyword);
     const ranked=keywordPages.map(p=>{
@@ -1332,14 +1332,26 @@ function buildModel(origin, disc, pagesAll, linkResults, llmsLinkResults, option
     effort:"~5 min / page", gain:"moyen"});
 
   const emptyHeadingPages=pages.filter(p=>(p.emptyHeadings||[]).length);
-  const skippedHeadingPages=pages.filter(p=>(p.headingSkips||[]).length);
+  // Un même saut répété sur la moitié des pages vient du gabarit (menu, pied de
+  // page, bloc commun) : c'est une seule correction, pas une par page.
+  const skipKey=x=>x.from+">"+x.to+"|"+String(x.text||"").toLowerCase();
+  const skipPages=new Map();
+  for(const p of pages) for(const k of new Set((p.headingSkips||[]).map(skipKey))) skipPages.set(k,(skipPages.get(k)||0)+1);
+  const templateSkipKeys=new Set([...skipPages.entries()].filter(([,c])=>c>=Math.max(3,Math.ceil(n*.5))).map(([k])=>k));
+  const templateSkips=[...templateSkipKeys].map(k=>{ const sample=pages.flatMap(p=>p.headingSkips||[]).find(x=>skipKey(x)===k); return {...sample,pages:skipPages.get(k)}; });
+  for(const p of pages) p.headingSkipsOwn=(p.headingSkips||[]).filter(x=>!templateSkipKeys.has(skipKey(x)));
+  if(templateSkips.length) issues.push({sev:"info",cat:"structure",title:plur(templateSkips.length,"saut de niveau de titre vient","sauts de niveau de titre viennent")+" du gabarit commun du site",
+    body:"Le même saut de niveau revient sur la plupart des pages : il vient d'un bloc partagé (menu, pied de page, bandeau), pas du contenu de chaque page. Une seule correction dans le gabarit règle toutes les pages d'un coup.",
+    where:templateSkips.map(x=>"H"+esc(x.from)+" → H"+esc(x.to)+" devant « "+esc(x.text)+" » — sur <b>"+x.pages+"</b> pages"),
+    steps:["Ouvrir le gabarit concerné (en-tête, pied de page ou bloc global du constructeur de pages).","Changer le niveau HTML du titre pour qu'il suive le précédent ; garder l'apparence avec les réglages de style."],effort:"10 min, une seule fois",gain:"clarté + accessibilité"});
+  const skippedHeadingPages=pages.filter(p=>(p.headingSkipsOwn||[]).length);
   if(emptyHeadingPages.length) issues.push({sev:"info",cat:"structure",title:emptyHeadingPages.length+" page(s) contiennent des titres H1–H6 vides",
     body:"Un titre vide crée une étape sans nom dans la structure de la page. Les lecteurs d'écran et les moteurs reçoivent une section qui n'annonce aucun sujet.",
     where:emptyHeadingPages.slice(0,15).map(p=>"<code>"+esc(sh(p.url))+"</code> — "+p.emptyHeadings.map(level=>"H"+esc(level)).join(", ")),
     steps:["Ouvrir la page et repérer les blocs Titre sans texte.","Supprimer le bloc s'il ne sert qu'à créer un espace; utiliser plutôt les marges du bloc ou de la section.","S'il annonce une vraie section, lui donner un titre descriptif."],effort:"~3 min / page",gain:"accessibilité + structure"});
   if(skippedHeadingPages.length) issues.push({sev:"info",cat:"structure",title:skippedHeadingPages.length+" page(s) sautent un niveau dans la hiérarchie des titres",
     body:"Passer directement d'un H2 à un H4 donne l'impression qu'un niveau de section manque. Ce n'est pas toujours une erreur SEO grave, mais une hiérarchie continue est plus claire pour les visiteurs, les lecteurs d'écran et les moteurs.",
-    where:skippedHeadingPages.slice(0,15).flatMap(p=>(p.headingSkips||[]).slice(0,3).map(x=>"<code>"+esc(sh(p.url))+"</code> — H"+esc(x.from)+" → H"+esc(x.to)+" devant « "+esc(x.text)+" »")),
+    where:skippedHeadingPages.slice(0,15).flatMap(p=>(p.headingSkipsOwn||[]).slice(0,3).map(x=>"<code>"+esc(sh(p.url))+"</code> — H"+esc(x.from)+" → H"+esc(x.to)+" devant « "+esc(x.text)+" »")),
     steps:["Relire les titres comme un plan de document.","Conserver un seul H1, puis utiliser H2 pour les grandes sections et H3 pour leurs sous-sections.","Changer seulement le niveau HTML; garder l'apparence avec les réglages de style."],effort:"5-15 min / page",gain:"clarté + accessibilité"});
 
   // ---- Images ----
@@ -1776,6 +1788,11 @@ function buildModel(origin, disc, pagesAll, linkResults, llmsLinkResults, option
   const phoneCounts=new Map();
   for(const p of napPages) for(const ph of p.nap.phones||[]) phoneCounts.set(ph,(phoneCounts.get(ph)||0)+1);
   const sitePhones=[...phoneCounts.entries()].sort((a,b)=>b[1]-a[1]).map(([ph])=>ph);
+  // Un numéro vu sur une seule page ordinaire est souvent celui d'un partenaire
+  // ou d'un lieu. Seuls comptent comme « numéros du site » ceux qui reviennent
+  // sur deux pages ou figurent sur la page de contact.
+  const contactPhones=new Set(napPages.filter(p=>p.nap.contact).flatMap(p=>p.nap.phones||[]));
+  const mainPhones=sitePhones.filter(ph=>phoneCounts.get(ph)>=2||contactPhones.has(ph));
   const schemaNap=napPages.map(p=>p.nap.schema).find(Boolean)||null;
   const postalCodes=[...new Set(napPages.flatMap(p=>p.nap.postalCodes||[]))];
   const addressSnippet=napPages.flatMap(p=>p.nap.addressSnippets||[])[0]||"";
@@ -1783,11 +1800,11 @@ function buildModel(origin, disc, pagesAll, linkResults, llmsLinkResults, option
   const normPhone=v=>{const d=String(v||"").replace(/\D/g,"");return d.length===11&&d[0]==="1"?d.slice(1):d.length===10?d:"";};
   const fmtPhone=d=>d&&/^\d{10}$/.test(d)?d.slice(0,3)+" "+d.slice(3,6)+"-"+d.slice(6):(d||"");
   const isLocalType=!!(schemaNap&&(schemaNap.types||[]).some(t=>/LocalBusiness|Store|Restaurant|Dentist|Physician|Hotel|Lodging|Winery|Brewery|Cafe|Bakery|Salon|Clinic|Gym|Shop|Campground|Spa|Attorney|Accounting|AutoRepair|RealEstate|HomeAndConstruction|MedicalBusiness|FoodEstablishment|ProfessionalService/i.test(t)));
-  const local={sitePhones,schema:schemaNap,postalCodes,addressSnippet,places,isLocalType};
+  const local={sitePhones,mainPhones,schema:schemaNap,postalCodes,addressSnippet,places,isLocalType};
   if(napPages.length){
-    if(sitePhones.length>2) issues.push({sev:"info",cat:"qualite",title:sitePhones.length+" numéros de téléphone différents sur le site",
+    if(mainPhones.length>2) issues.push({sev:"info",cat:"qualite",title:mainPhones.length+" numéros de téléphone différents sur le site",
       body:"Un seul numéro principal, répété à l'identique partout (site, balisage, fiche Google), aide Google à relier le site à l'entreprise. Plusieurs numéros, c'est acceptable s'ils ont chacun un rôle clair (succursale, télécopieur).",
-      where:sitePhones.slice(0,6).map(p=>"<code>"+esc(fmtPhone(p))+"</code> — "+plur(phoneCounts.get(p),"page","pages")),steps:["Choisir le numéro principal et l'afficher à l'identique dans l'en-tête ou le pied de page de toutes les pages.","Réserver les autres numéros à des pages précises, avec leur rôle écrit."],effort:"20 min",gain:"référencement local"});
+      where:mainPhones.slice(0,6).map(p=>"<code>"+esc(fmtPhone(p))+"</code> — "+plur(phoneCounts.get(p),"page","pages")+(contactPhones.has(p)?" · page de contact":"")),steps:["Choisir le numéro principal et l'afficher à l'identique dans l'en-tête ou le pied de page de toutes les pages.","Réserver les autres numéros à des pages précises, avec leur rôle écrit."],effort:"20 min",gain:"référencement local"});
     if(schemaNap?.telephone&&sitePhones.length&&!sitePhones.includes(schemaNap.telephone)) issues.push({sev:"warn",cat:"schema",title:"Le téléphone du balisage Schema.org ne correspond pas à celui affiché sur le site",
       body:"Google lit les deux. Quand ils diffèrent, il ne sait plus lequel est le bon et fait moins confiance aux coordonnées de l'entreprise.",
       where:["Balisage : <code>"+esc(schemaNap.telephoneRaw||fmtPhone(schemaNap.telephone))+"</code>","Site : "+sitePhones.slice(0,3).map(p=>"<code>"+esc(fmtPhone(p))+"</code>").join(", ")],steps:["Corriger le numéro dans l'extension SEO ou le thème (données structurées) pour qu'il soit identique à celui affiché."],effort:"10 min",gain:"référencement local"});
@@ -2094,10 +2111,15 @@ function buildModel(origin, disc, pagesAll, linkResults, llmsLinkResults, option
   } else {
     wins.push(["Robots d'IA autorisés","le site peut être lu et cité par ChatGPT, Claude, Perplexity"+(searchBlocked?".":" et Google IA.")]);
   }
-  if(partialCitation.length){
-    issues.push({sev:"info",cat:"ia",title:partialCitation.length+" robot(s) de citation sont exclus de certaines sections",
+  // Fermer l'administration, la connexion ou le panier aux robots est normal :
+  // seules les sections qui pourraient contenir du contenu citable comptent.
+  const TECH_SECTION=/^\/(?:wp-admin|wp-login|wp-json|wp-includes|wp-content\/plugins|cgi-bin|xmlrpc|admin|administrator|login|connexion|panier|cart|checkout|commande|compte|mon-compte|account|my-account|search|recherche|feed|trackback|cdn-cgi)(?:[/.?*$]|$)|^\/\?s=|^\/\*\?/i;
+  for(const b of partialCitation) b.partialContent=(b.partial||[]).filter(p=>!TECH_SECTION.test(p));
+  const partialCitationContent=partialCitation.filter(b=>b.partialContent.length);
+  if(partialCitationContent.length){
+    issues.push({sev:"info",cat:"ia",title:partialCitationContent.length+" robot(s) de citation sont exclus de certaines sections",
       body:"Ces robots peuvent lire le site, mais le fichier robots.txt leur ferme des sections précises. Les pages concernées ne pourront jamais être citées par l'assistant correspondant. C'est parfois voulu (espace client, panier), parfois un oubli qui touche des pages importantes.",
-      where:partialCitation.map(b=>"<b>"+esc(b.agent)+"</b> — exclu de "+b.partial.map(p=>"<code>"+esc(p)+"</code>").join(", ")),
+      where:partialCitationContent.map(b=>"<b>"+esc(b.agent)+"</b> — exclu de "+b.partialContent.map(p=>"<code>"+esc(p)+"</code>").join(", ")),
       steps:["Vérifier que ces sections n'ont pas vocation à être citées (offres, blogue, FAQ, fiches de services).","Sinon, retirer les lignes <code>Disallow</code> correspondantes dans le groupe du robot.","Fichier : <code>"+esc(origin)+"/robots.txt</code>"],
       effort:"10 min",gain:"variable selon les sections exclues"});
   }
@@ -2109,18 +2131,25 @@ function buildModel(origin, disc, pagesAll, linkResults, llmsLinkResults, option
       steps:["Rédiger une fiche : présentation, offres/services avec liens exacts, infos pratiques (adresse, horaires, contact).","La déposer à la racine du site sous le nom <code>llms.txt</code>.","La tenir à jour quand les offres ou les prix changent."],
       effort:"2 h", gain:"différenciateur — peu de sites l'ont"});
   } else {
-    const badLlms = llmsLinkResults.filter(r=>r.status===0||r.status>=400);
+    // Un délai, une erreur réseau ou un refus du pare-feu n'est pas un lien
+    // mort : seule une réponse d'erreur prouvée (404, 410, 500…) l'est.
+    const unverifiedLlms = llmsLinkResults.filter(r=>isUnverifiableStatus(r.status));
+    const badLlms = llmsLinkResults.filter(r=>r.status>=400&&!isUnverifiableStatus(r.status));
+    if(unverifiedLlms.length) issues.push({sev:"info",cat:"ia",title:plur(unverifiedLlms.length,"lien du llms.txt n'a pas pu être vérifié","liens du llms.txt n'ont pas pu être vérifiés"),
+      body:"Le serveur a refusé ou retardé la vérification (pare-feu, limite de requêtes ou délai dépassé), souvent parce que l'audit venait de lire toutes les pages du site. Ces liens ne sont ni comptés comme valides ni comme brisés, et n'enlèvent aucun point.",
+      where:unverifiedLlms.slice(0,12).map(r=>"<code>"+esc(sh(r.url))+"</code> — "+(r.status?"réponse "+r.status+" (accès refusé ou limite de débit)":"pas de réponse à temps")),
+      steps:["Relancer l'audit quelques minutes plus tard.","Ou ouvrir deux de ces liens dans un navigateur pour confirmer qu'ils mènent à la bonne page."],effort:"5 min",gain:"fiabilité de la mesure"});
     const redirLlms = llmsLinkResults.filter(r=>r.status>0&&r.status<400&&r.finalUrl.replace(/\/$/,"")!==r.url.replace(/\/$/,""));
     const toHome = redirLlms.filter(r=>r.finalUrl.replace(/\/$/,"")===origin);
     if(badLlms.length||toHome.length){
       issues.push({sev:"crit",cat:"ia",title:"Le llms.txt envoie les IA vers de mauvaises pages",
         body:"Le site a un <code>llms.txt</code> (excellent — "+(disc.llms.lines||"?")+" lignes), mais certains liens qu'il donne aux IA sont morts ou redirigent vers l'accueil. Concrètement : ChatGPT recommande une page, le visiteur clique… et n'arrive pas au bon endroit. <b>Piège :</b> ces liens répondent « 200 OK », un vérificateur ordinaire ne voit rien.",
-        where:[...badLlms.map(r=>"<code>"+esc(sh(r.url))+"</code> — erreur "+(r.status||"réseau")),
+        where:[...badLlms.map(r=>"<code>"+esc(sh(r.url))+"</code> — erreur "+r.status),
                ...toHome.map(r=>"<code>"+esc(sh(r.url))+"</code> ⤳ redirige vers <b>l'accueil</b>"),
                ...redirLlms.filter(r=>!toHome.includes(r)).map(r=>"<code>"+esc(sh(r.url))+"</code> ⤳ <code>"+esc(sh(r.finalUrl))+"</code>")],
         steps:["Ouvrir <code>"+esc(origin)+"/llms.txt</code>.","Remplacer chaque adresse fautive par l'URL réelle de la page (voir le sitemap).","Vérifier aussi que toutes les pages importantes y figurent."],
         effort:"30 min", gain:"élevé"});
-    } else if(llmsLinkResults.length){
+    } else if(llmsLinkResults.length>unverifiedLlms.length){
       wins.push(["llms.txt en place et liens valides","les IA reçoivent une fiche fiable ("+(disc.llms.lines||"?")+" lignes)."]);
     } else {
       wins.push(["llms.txt présent","fiche de "+(disc.llms.lines||"?")+" lignes à destination des IA."]);
@@ -2720,7 +2749,7 @@ const OVERVIEW_GROUP_OF={"Santé SEO":"c","Pages analysées":"c","Problèmes pri
 function draftSummary(m){
   const host=m.origin.replace(/^https?:\/\//,"");
   const top=[...m.issues].sort((a,b)=>SEV_ORDER[a.sev]-SEV_ORDER[b.sev]).slice(0,3);
-  const strengths=m.wins.slice(0,3).map(w=>plainText(w[0]).toLowerCase());
+  const strengths=m.wins.filter(w=>!/sans courriel/i.test(w[0])).slice(0,3).map(w=>plainText(w[0]).replace(/^./,c=>c.toLowerCase()));
   const gsc=m.disc.searchConsole, psi=(m.disc.pagespeed?.results||[]).find(r=>r.available&&r.strategy==="mobile");
   const verdict=m.global>=85?"une base solide":m.global>=70?"une base correcte, avec des points précis à régler":m.global>=50?"des fondations à consolider":"des problèmes importants à corriger avant d'espérer progresser dans Google";
   const p1=`Le site ${host} obtient ${m.global} sur 100 à notre audit${m.auditMeta?.mode==="rapide"?" rapide (accueil seulement)":""}, ce qui traduit ${verdict}. ${m.pages.length>1?"Nous avons analysé "+m.pages.length+" pages. ":""}${strengths.length?"Ce qui va déjà bien : "+strengths.join(", ")+". ":""}${gsc?.available?"Google vous a envoyé "+Number(gsc.totals.clicks||0).toLocaleString("fr-CA")+" visiteurs au cours des 90 derniers jours, selon les données réelles de la Search Console. ":""}${psi&&psi.scores.performance!=null?"Sur mobile, Google mesure une vitesse de "+psi.scores.performance+" sur 100.":""}`;
@@ -2745,14 +2774,14 @@ function localHtml(m){
   const yes=t=>`<span class="tag ok">${t}</span>`,mid=t=>`<span class="tag mid">${t}</span>`;
   const fmtPhone=d=>d&&/^\d{10}$/.test(d)?d.slice(0,3)+" "+d.slice(3,6)+"-"+d.slice(6):(d||"");
   const normPhone=v=>{const d=String(v||"").replace(/\D/g,"");return d.length===11&&d[0]==="1"?d.slice(1):d;};
-  const rows=[["Site (pages analysées)",l.sitePhones.length?l.sitePhones.slice(0,3).map(p=>esc(fmtPhone(p))).join(", "):"aucun numéro détecté",l.addressSnippet?esc(l.addressSnippet):(l.postalCodes.length?"code postal "+esc(l.postalCodes.join(", ")):"aucune adresse détectée")],
+  const rows=[["Site (pages analysées)",l.mainPhones?.length?l.mainPhones.slice(0,3).map(p=>esc(fmtPhone(p))).join(", "):l.sitePhones.length===1?esc(fmtPhone(l.sitePhones[0])):l.sitePhones.length?"aucun numéro répété ("+l.sitePhones.length+" numéros isolés, peut-être ceux de partenaires)":"aucun numéro détecté",l.addressSnippet?esc(l.addressSnippet):(l.postalCodes.length?"code postal "+esc(l.postalCodes.join(", ")):"aucune adresse détectée")],
     ["Balisage Schema.org",l.schema?(l.schema.telephone?esc(fmtPhone(l.schema.telephone)):(l.schema.telephoneRaw?esc(l.schema.telephoneRaw):"—")):"aucun balisage avec coordonnées",l.schema?(l.schema.address?esc(l.schema.address):"—"):"—"]];
   const p=l.places;
   if(p?.available) rows.push(["Fiche Google Business Profile",p.match?esc(p.match.phone||"—"):"—",p.match?esc(p.match.address||"—")+(p.match.rating!=null?" · note "+esc(p.match.rating)+" ("+esc(p.match.reviews)+" avis)":"")+(p.match.mapsUrl?` · <a href="${esc(p.match.mapsUrl)}" target="_blank" rel="noopener">voir la fiche</a>`:""):"aucune fiche dont le site web est "+esc(m.origin.replace(/^https?:\/\//,""))+(p.candidates?.length?" (fiches au nom semblable : "+p.candidates.map(c=>esc(c.name)).join(", ")+")":"")]);
   else if(p) rows.push(["Fiche Google Business Profile","—","non vérifiée"+`<span class="screen-only"> (${esc(p.error||p.reason)} — note interne, non imprimée)</span>`]);
   // Pour comparer, il faut au moins deux sources qui donnent un numéro.
   const phoneSources=[l.sitePhones.length>0,!!l.schema?.telephone,!!p?.match?.phone].filter(Boolean).length;
-  const mismatch=l.sitePhones.length>2||(l.schema?.telephone&&l.sitePhones.length&&!l.sitePhones.includes(l.schema.telephone))||(p?.match?.phone&&l.sitePhones.length&&!l.sitePhones.includes(normPhone(p.match.phone)));
+  const mismatch=(l.mainPhones||l.sitePhones).length>2||(l.schema?.telephone&&l.sitePhones.length&&!l.sitePhones.includes(l.schema.telephone))||(p?.match?.phone&&l.sitePhones.length&&!l.sitePhones.includes(normPhone(p.match.phone)));
   return `<div class="sec-h"><h3>Fiche locale : nom, adresse, téléphone</h3><div class="rule"></div></div>
     <p class="sec-intro">Google relie le site à la fiche d'entreprise quand le nom, l'adresse et le téléphone sont identiques partout. État : ${mismatch?mid("À harmoniser"):phoneSources>=2?yes("Cohérentes"):mid("Non évaluable")+" — moins de deux sources donnent un numéro de téléphone, il n'y a rien à comparer"}${p?"":" · fiche Google non vérifiée (clé Places absente)"}</p>
     <div class="tbl-wrap"><table><thead><tr><th>Source</th><th>Téléphone</th><th>Adresse</th></tr></thead><tbody>${rows.map(([a,b,c])=>`<tr><td><b>${a}</b></td><td>${b}</td><td>${c}</td></tr>`).join("")}</tbody></table></div>`;
