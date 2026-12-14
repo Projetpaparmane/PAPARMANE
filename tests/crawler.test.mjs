@@ -86,3 +86,15 @@ test("redirections : la page analysée garde son adresse finale", () => {
   assert.equal(p.redirected, true);
   assert.equal(p.finalUrl, "https://exemple.ca/nouvelle/");
 });
+
+test("sujet dominant : un mot tiré seulement de l'adresse est signalé comme tel (jecoursdmv.ca)", () => {
+  const u = "https://exemple.ca/faq/";
+  const p = analyzePage(u, "<html><head><title>FAQ | Exemple</title></head><body><main><h1>Questions fréquentes</h1><p>Texte.</p></main></body></html>", u, { headers: {} });
+  assert.equal(p.focusKeyword, "faq");
+  assert.equal(p.focusSource, "path");
+});
+
+test("coordonnées : la page de contact est marquée, pour distinguer les numéros de partenaires", () => {
+  assert.equal(page("<main>x</main>", { url: "https://exemple.ca/contact/" }).nap.contact, true);
+  assert.equal(page("<main>x</main>", { url: "https://exemple.ca/partenaires/" }).nap.contact, false);
+});
