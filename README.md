@@ -6,6 +6,7 @@ Site de Paparmane, le studio web d'Isabelle Smith à Drummondville : https://pap
 
 - **HTML statique écrit à la main** (`index.html`, CSS et JS en ligne), aucune étape de build
 - **Netlify** publie la racine du dépôt telle quelle (`publish = "."` dans `netlify.toml`)
+- **Pages de contenu** dans des dossiers (`sites-web/`, `seo-local/`, `geo/`, `branding/`, `hebergement-entretien/`, `geo-explique/`, `mon-site-est-vide/`), chacune avec son `index.html` et la feuille commune `assets/css/pages.css`. Ne pas utiliser `/services`, `/blog`, `/contact`, `/faq`, etc. : `netlify.toml` les redirige vers l'accueil
 - **Fonctions Netlify** dans `netlify/functions/` (outil d'audit SEO, vectoriseur, veille)
 
 ## Fichiers pour les moteurs et les IA
