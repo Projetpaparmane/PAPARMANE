@@ -1,0 +1,91 @@
+/* ================================================================
+   Paparmane — pages de contenu (services, guides, articles).
+   Mêmes couleurs et polices que l'accueil, en version lisible.
+   ================================================================ */
+:root{
+  --bg:#1a00a8; --bg2:#13007f; --text:#ffffff; --muted:#d2ccf7; --line:#3d27c2; --accent:#ff3535;
+  --display:"Bebas Neue","Arial Narrow",system-ui,sans-serif;
+  --body:"Hanken Grotesk",system-ui,sans-serif;
+  --pad:max(clamp(1.25rem,5vw,5rem), calc((100vw - 1120px) / 2));
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:1.08rem;line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+::selection{background:var(--accent);color:#fff}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+
+/* En-tête */
+.top{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.6rem var(--pad);background:var(--bg2)}
+.logo{font-family:var(--display);font-size:2.3rem;line-height:1;text-decoration:none;text-transform:uppercase}
+.logo .dot{color:var(--accent)}
+.top__mail{font-family:var(--display);text-transform:uppercase;font-size:1.25rem;letter-spacing:.02em;text-decoration:none;background:var(--accent);color:#fff;border-radius:12px;padding:.55rem 1.1rem .45rem;transition:transform .25s,background-color .25s}
+.top__mail:hover{background:#ff4d4d;transform:rotate(-3deg)}
+
+/* Fil d'Ariane */
+.ariane{padding:1.2rem var(--pad) 0;font-size:.9rem;color:var(--muted)}
+.ariane ol{list-style:none;display:flex;flex-wrap:wrap;gap:.4rem}
+.ariane li + li::before{content:"/";margin-right:.4rem;opacity:.6}
+.ariane a{text-decoration:none;border-bottom:1px solid rgba(255,255,255,.35)}
+
+/* Contenu */
+.page{padding:clamp(2.5rem,6vw,5rem) var(--pad) clamp(3rem,7vw,6rem)}
+.page__corps{max-width:46rem}
+.eyebrow{display:inline-flex;align-items:center;gap:.55rem;font-weight:600;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase}
+.eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent)}
+h1,h2{font-family:var(--display);font-weight:400;text-transform:uppercase;letter-spacing:.005em}
+h1{font-size:clamp(2.8rem,7vw,5.4rem);line-height:.92;margin-top:.9rem}
+h1 .o,h2 .o{color:var(--accent)}
+.lead{margin-top:1.2rem;font-size:clamp(1.15rem,1.8vw,1.35rem);color:var(--muted);max-width:40ch}
+.page__corps h2{font-size:clamp(2rem,3.6vw,2.9rem);line-height:1;margin:3rem 0 1rem}
+.page__corps h3{font-size:1.2rem;font-weight:700;margin:1.8rem 0 .5rem}
+.page__corps p{margin-top:1rem}
+.page__corps p:first-child{margin-top:0}
+.page__corps strong{font-weight:700}
+.page__corps a{font-weight:700;text-decoration:none;border-bottom:2px solid rgba(255,53,53,.75)}
+.page__corps a:hover{color:var(--accent)}
+.page__corps ul,.page__corps ol{margin:1rem 0 0 1.3rem;display:grid;gap:.55rem}
+.page__corps li::marker{color:var(--accent);font-weight:700}
+.date{margin-top:1rem;font-size:.95rem;color:var(--muted)}
+
+/* Questions fréquentes */
+.faq{margin-top:1rem;display:grid;gap:.8rem}
+.faq details{border:1px solid var(--line);border-radius:14px;background:var(--bg2);padding:1rem 1.2rem}
+.faq summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:1rem}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";color:var(--accent);font-family:var(--display);font-size:1.6rem;line-height:1}
+.faq details[open] summary::after{content:"–"}
+.faq details p{margin-top:.7rem;color:var(--muted)}
+
+/* Appel à l'action */
+.cta{margin-top:3.5rem;padding:clamp(1.8rem,4vw,2.6rem);border-radius:20px;background:var(--accent)}
+.cta h2{margin:0;font-size:clamp(2rem,4vw,3rem);line-height:.95}
+.cta p{margin-top:.8rem}
+.cta a{display:inline-block;margin-top:1rem;font-weight:700;font-size:1.2rem;color:#fff;text-decoration:none;border-bottom:3px solid #fff}
+.cta a:hover{opacity:.8;color:#fff}
+
+/* Autres pages */
+.autres{margin-top:3.5rem}
+.autres h2{font-size:clamp(1.8rem,3vw,2.4rem);margin:0 0 1rem}
+.autres ul{list-style:none;margin:0;display:flex;flex-wrap:wrap;gap:.6rem}
+.autres a{display:inline-block;padding:.5rem .95rem;border-radius:999px;border:2px solid var(--accent);font-weight:700;text-decoration:none}
+.autres a:hover{background:var(--accent);color:#fff}
+
+/* Pied de page */
+.foot{padding:clamp(3rem,6vw,4.5rem) var(--pad) 2rem;background:var(--bg2);border-top:4px solid var(--accent)}
+.foot__grille{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:clamp(2rem,4vw,4rem);align-items:start}
+.foot__titre{font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:clamp(1.7rem,2.4vw,2.2rem);line-height:1;margin-bottom:1rem}
+.foot__titre .o{color:var(--accent)}
+.foot p{color:rgba(255,255,255,.9)}
+.foot__liste{list-style:none;display:grid;gap:.5rem}
+.foot__liste a{font-weight:700;text-decoration:none;border-bottom:2px solid rgba(255,53,53,.7)}
+.foot__liste a:hover{color:var(--accent)}
+.foot__bas{margin-top:2.5rem;padding-top:1.2rem;border-top:1px solid rgba(255,255,255,.18);font-size:.95rem;color:var(--muted)}
+.foot__bas b{color:#fff}
+@media (max-width:800px){
+  .foot__grille{grid-template-columns:1fr;gap:2.2rem}
+  .top{padding-top:1.2rem;padding-bottom:1.2rem}
+  .logo{font-size:1.9rem}
+  .top__mail{font-size:1.05rem}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}

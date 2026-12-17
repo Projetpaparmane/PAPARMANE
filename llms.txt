@@ -21,6 +21,16 @@
 - Hébergement, entretien et TI
 - Conformité à la Loi 25
 
+## Pages à lire
+
+- [Sites web WordPress, Shopify et Odoo](https://paparmane.com/sites-web/) : ce que je bâtis, comment ça se passe, exemples de sites
+- [SEO local](https://paparmane.com/seo-local/) : fiche Google, pages par service et par ville, avis, suivi
+- [GEO](https://paparmane.com/geo/) : être recommandé par ChatGPT, Gemini et les réponses IA de Google
+- [Branding](https://paparmane.com/branding/) : logo, couleurs, typographie, photographie
+- [Hébergement, entretien et TI](https://paparmane.com/hebergement-entretien/) : hébergement, mises à jour, sécurité, vitesse, courriels et DNS, Loi 25
+- [Le GEO expliqué aux PME du Québec](https://paparmane.com/geo-explique/) : guide en 6 étapes
+- [Pourquoi mon site est vide](https://paparmane.com/mon-site-est-vide/) : le concept du site de Paparmane
+
 ## Zone desservie
 
 - Drummondville et Centre-du-Québec
