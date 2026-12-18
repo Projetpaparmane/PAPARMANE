@@ -80,7 +80,7 @@
   <meta name="theme-color" content="#f1eee7" />
   <script>document.documentElement.classList.add('js')</script>
   <style>
-    :root{--creme:#f1eee7;--creme2:#e5e1d7;--encre:#232323;--gris:#6f6b63;--trait:#bdb7aa;--bleu:#1a00a8;--bleu2:#9d93ff;--accent:#1a00a8;--corail:#ff3535;--rose:#ff5fd2;--pad:clamp(1.25rem,4.5vw,4.5rem)}
+    :root{--creme:#f1eee7;--creme2:#e5e1d7;--encre:#232323;--gris:#6f6b63;--trait:#bdb7aa;--bleu:#1a00a8;--bleu2:#9d93ff;--accent:#1a00a8;--corail:#ff1500;--rose:#ff5fd2;--pad:clamp(1.25rem,4.5vw,4.5rem)}
     *{box-sizing:border-box}
     html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
     body{margin:0;background:var(--creme);color:var(--encre);font:400 1.0625rem/1.55 "Geist",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
@@ -271,7 +271,7 @@
     .foot__detail a:hover{border-color:var(--corail);color:#fff}
     .foot__bas{display:flex;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-top:3rem;font:400 .68rem/1.4 "Geist Mono",monospace;text-transform:uppercase;color:#a9a1f5}
     .foot__bas b{font-weight:400;color:#fff}
-    .foot .foot__geant{margin:2.5rem calc(-1 * var(--pad)) 0;font-weight:500;letter-spacing:-.065em;line-height:1;color:var(--rose);font-size:22vw;padding-bottom:.06em}
+    .foot .foot__geant{margin:2.5rem calc(-1 * var(--pad)) 0;font-weight:500;letter-spacing:-.065em;line-height:1;color:var(--corail);font-size:22vw;padding-bottom:.06em}
 
     /* ===== Apparitions ===== */
     .js .rv{opacity:0;transform:translateY(30px);transition:opacity 1s cubic-bezier(.2,.8,.2,1),transform 1s cubic-bezier(.2,.8,.2,1);transition-delay:var(--d,0s)}
@@ -399,7 +399,7 @@
     </section>
 
     <section class="services" id="services" data-mini="#1a00a8" aria-labelledby="services-titre">
-      <div class="services__fond" aria-hidden="true"><canvas class="sphere"></canvas></div>
+      <div class="services__fond" aria-hidden="true"><canvas class="signe"></canvas></div>
       <div class="services__contenu">
         <p class="eti rv">02 / Ce que je fais</p>
         <h2 id="services-titre" class="rv">Je fais tout.<br><span class="r">Oui, tout.</span></h2>
@@ -731,7 +731,7 @@
         // bombes contre joueur
         bombes.forEach(b => {
           if (!b.mort && invuln <= 0 && b.x > joueur.x && b.x < joueur.x + 26 && b.y > joueur.y && b.y < joueur.y + 12) {
-            b.mort = true; vies--; invuln = 1.4; boom(joueur.x + 13, joueur.y + 6, '#ff3535');
+            b.mort = true; vies--; invuln = 1.4; boom(joueur.x + 13, joueur.y + 6, '#ff1500');
             sons.jingle([[392, 0, .1], [311, .1, .1], [247, .2, .3]]);
             if (vies <= 0) { etat = 'fin'; sons.jingle([[392, 0, .2], [370, .2, .2], [349, .4, .2], [330, .6, .6]]); }
           }
@@ -750,17 +750,17 @@
         if (etat === 'veille') {
           texte('INSÉREZ UNE PAPARMANE', W / 2, H / 2 - 30, '#ffd400', 10);
           const y = Math.min(H / 2 + 4, H / 2 - 60 + t * 160);          // la paparmane tombe dans la fente
-          c.fillStyle = '#ff3535'; c.beginPath(); c.arc(W / 2, y, 9, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#ff1500'; c.beginPath(); c.arc(W / 2, y, 9, 0, Math.PI * 2); c.fill();
           texte('P', W / 2 + 1, y + 1, '#fff', 8);
           c.fillStyle = '#888'; c.fillRect(W / 2 - 16, H / 2 + 14, 32, 4);
           if (t > .45) texte('CRÉDIT 01', W / 2, H / 2 + 44, '#3ddc84', 8);
           return;
         }
         if (etat === 'titre') {
-          texte("L'INVASION", W / 2, 58, '#ff3535', 16);
-          texte('DES CLIENTS', W / 2, 84, '#ff3535', 16);
+          texte("L'INVASION", W / 2, 58, '#ff1500', 16);
+          texte('DES CLIENTS', W / 2, 84, '#ff1500', 16);
           SPRITES.forEach((sp, i) => { dessine(sp.px, 92 + i * 60, 118 + Math.sin(t * 4 + i) * 3, sp.coul); texte(sp.pts + ' PTS', 103 + i * 60, 150, '#fff', 6); });
-          dessine(CANON, W / 2 - 13, 180, '#ff3535');
+          dessine(CANON, W / 2 - 13, 180, '#ff1500');
           dessine(DINO, 318, 170, '#3ddc84', 1.5); texte('BONUS', 330, 202, '#3ddc84', 6); texte('500', 330, 211, '#3ddc84', 6);
           texte('Règle les demandes avant', W / 2, 212, '#d2ccf7', 7);
           texte('qu\'elles arrivent en bas!', W / 2, 224, '#d2ccf7', 7);
@@ -770,18 +770,18 @@
         }
         // en jeu (ou fin)
         ennemis.forEach(e => { if (e.vivant) dessine(e.sp.px, e.x, e.y + (Math.floor(t * 3) % 2), e.sp.coul); });
-        tirs.forEach(b => { c.fillStyle = '#ff3535'; c.fillRect(b.x - 2, b.y - 2, 4, 4); c.fillStyle = '#fff'; c.fillRect(b.x - 1, b.y - 1, 1, 1); });
+        tirs.forEach(b => { c.fillStyle = '#ff1500'; c.fillRect(b.x - 2, b.y - 2, 4, 4); c.fillStyle = '#fff'; c.fillRect(b.x - 1, b.y - 1, 1, 1); });
         bombes.forEach(b => { c.fillStyle = '#fff'; c.fillRect(b.x - 1, b.y - 6, 2, 5); c.fillRect(b.x - 1, b.y + 1, 2, 2); });
         if (dino) { c.save(); if (dino.v < 0) { c.translate(dino.x * 2 + 24, 0); c.scale(-1, 1); } dessine(DINO, dino.x, 24, '#3ddc84', 1.5); c.restore(); }
-        if (invuln <= 0 || Math.floor(t * 10) % 2) dessine(CANON, joueur.x, joueur.y, '#ff3535');
+        if (invuln <= 0 || Math.floor(t * 10) % 2) dessine(CANON, joueur.x, joueur.y, '#ff1500');
         c.fillStyle = '#3ddc84'; c.fillRect(0, H - 8, W, 1);
         mots.forEach(m => { if (m.eclat) { c.fillStyle = m.coul; c.fillRect(m.x, m.y, 2, 2); } else texte(m.txt, m.x, m.y, m.coul, m.txt.startsWith('VAGUE') ? 14 : 7); });
         texte('SCORE ' + String(score).padStart(5, '0'), 8, 14, '#fff', 8, 'left');
         texte('VAGUE ' + vague, W / 2, 14, '#ffd400', 8);
-        texte('VIES ' + '♥'.repeat(Math.max(0, vies)), W - 8, 14, '#ff3535', 8, 'right');
+        texte('VIES ' + '♥'.repeat(Math.max(0, vies)), W - 8, 14, '#ff1500', 8, 'right');
         if (etat === 'fin') {
           c.fillStyle = 'rgba(0,0,0,.75)'; c.fillRect(0, 0, W, H);
-          texte('GAME OVER', W / 2, 92, '#ff3535', 20);
+          texte('GAME OVER', W / 2, 92, '#ff1500', 20);
           texte('Les clients ont gagné.', W / 2, 132, '#fff', 8);
           texte('Mon site est toujours vide.', W / 2, 150, '#fff', 8);
           texte('SCORE ' + score, W / 2, 184, '#ffd400', 10);
@@ -889,7 +889,9 @@
     });
     addEventListener('resize', ajusteTitres);
     ajusteTitres();
-    if (document.fonts) document.fonts.ready.then(ajusteTitres);
+    if (document.fonts) { document.fonts.ready.then(ajusteTitres); document.fonts.addEventListener('loadingdone', ajusteTitres); }
+    addEventListener('load', ajusteTitres);
+    if ('ResizeObserver' in window) TITRES.forEach(T => { let lw = 0; new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if (w !== lw) { lw = w; ajusteTitres(); } }).observe(T.el); });
 
     /* Le fil qui défile dans le menu : on double le texte pour une boucle sans couture */
     const fil = document.querySelector('.fil__piste');
@@ -943,7 +945,7 @@
           const sens = k % 2 ? 1 : -.75;
           const a0 = t * .05 * sens + k * .7 + angle * sens;
           c.font = '500 ' + fs.toFixed(1) + 'px "Geist Mono", monospace';
-          const alpha = (.26 + .74 * borne01(r / (m * .55))).toFixed(2), creme = 'rgba(241,238,231,' + alpha + ')', rouge = 'rgba(255,53,53,' + alpha + ')';
+          const alpha = (.26 + .74 * borne01(r / (m * .55))).toFixed(2), creme = 'rgba(241,238,231,' + alpha + ')', rouge = 'rgba(255,21,0,' + alpha + ')';
           for (let i = 0; i < n; i++) {
             const q = i % txt.length, ch = txt[q];
             if (ch === ' ') continue;
@@ -991,76 +993,74 @@
       maj();
     }
 
-    /* 3. SERVICES : une boule faite de lettres qui tourne sur un fond de texte */
+    /* 3. SERVICES : un grand signe rouge, fait de blocs, qui change de forme selon le service */
     const services = document.querySelector('.services');
     if (services) {
-      const cv = services.querySelector('.sphere'), c = cv.getContext('2d');
+      const cv = services.querySelector('.signe'), c = cv.getContext('2d');
       const TXT = 'SITES WEB · SEO LOCAL · GEO · BRANDING · HÉBERGEMENT · ENTRETIEN · LOI 25 · WORDPRESS · SHOPIFY · ODOO · WEBFLOW · YAPLA · INFOLETTRES · VITESSE · SÉCURITÉ · MIGRATION · PHOTOGRAPHIE · E-COMMERCE · ';
-      const BRUIT = '0123456789#*+/=';
-      const L = [-.45, -.55, .7].map((v, _, a) => v / Math.hypot(...a));
-      const seaux = Array.from({ length: 6 }, () => []);
-      let W = 0, H = 0, fond = null, fs = 12, cw = 7.2, ch = 13.2;
-      let incl = .35, cibleIncl = .35, tour = 0, cibleTour = 0;
-      const dimensionne = force => {
-        const w = cv.clientWidth, h = cv.clientHeight;
-        if (!force && w === W && h === H) return;
-        W = w; H = h; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
-        fs = etroit() ? 10 : 12; cw = fs * .6; ch = fs * 1.1;
-        fond = document.createElement('canvas'); fond.width = cv.width; fond.height = cv.height;
-        const f = fond.getContext('2d'); f.scale(DPR, DPR);
-        f.font = `400 ${fs}px "Geist Mono", monospace`; f.textBaseline = 'top'; f.fillStyle = 'rgba(241,238,231,.075)';
-        const nb = Math.ceil(W / cw) + 4;
-        for (let j = 0, y = 0; y < H; j++, y += ch) {
-          let s = TXT.slice((j * 37) % TXT.length);
-          while (s.length < nb) s += TXT;
-          f.fillText(s.slice(0, nb), 0, y);
-        }
+      const ROUGE = '#ff1500', N = 9;
+      const SIGNES = [
+        { nom: '100 %', px: ['###....##', '###...##.', '###..##..', '....##...', '...##....', '..##.....', '.##..###.', '##...###.', '#....###.'] },
+        { nom: '001 · Créer', px: ['...###...', '...###...', '...###...', '#########', '#########', '#########', '...###...', '...###...', '...###...'] },
+        { nom: '002 · Être trouvé', px: ['###......', '.###.....', '..###....', '...###...', '....###..', '...###...', '..###....', '.###.....', '###......'] },
+        { nom: '003 · Rester en santé', px: ['.........', '......###', '.....###.', '##..###..', '###.##...', '.#####...', '..###....', '...#.....', '.........'] },
+        { nom: '004 · Le reste', px: ['..#####..', '.###.###.', '.##...##.', '......##.', '....###..', '....##...', '....##...', '.........', '....##...'] }
+      ];
+      const cellules = new Float32Array(N * N);
+      let actif = 0, depuis = 0, W = 0, H = 0, px = 0, py = 0, cpx = 0, cpy = 0, tPrec = 0;
+      const mondes = [...services.querySelectorAll('.monde')];
+      const choisit = () => {
+        const mi = innerHeight * .55; let k = 0;
+        mondes.forEach((m, i) => { if (m.getBoundingClientRect().top < mi) k = i + 1; });
+        return k;
       };
-      if (document.fonts) document.fonts.ready.then(() => dimensionne(true));
       services.addEventListener('pointermove', e => {
         const r = services.querySelector('.services__fond').getBoundingClientRect();
-        cibleTour = ((e.clientX - r.left) / r.width - .6) * .9;
-        cibleIncl = .35 + ((e.clientY - r.top) / r.height - .5) * .5;
+        cpx = ((e.clientX - r.left) / r.width - .5) * 2; cpy = ((e.clientY - r.top) / r.height - .5) * 2;
       });
       const dessine = t => {
-        dimensionne();
+        const w = cv.clientWidth, h = cv.clientHeight;
+        if (w !== W || h !== H) { W = w; H = h; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); }
+        const k = choisit();
+        if (k !== actif) { actif = k; depuis = t; }
+        const dt = Math.min(.1, Math.max(0, t - tPrec)); tPrec = t;
+        px += (cpx - px) * .08; py += (cpy - py) * .08;
         c.setTransform(DPR, 0, 0, DPR, 0, 0);
         c.fillStyle = '#1a00a8'; c.fillRect(0, 0, W, H);
-        c.drawImage(fond, 0, 0, W, H);
-        incl += (cibleIncl - incl) * .06; tour += (cibleTour - tour) * .06;
         const mob = etroit();
-        const R = mob ? Math.min(W * .44, H * .3) : Math.min(H * .38, W * .23);
-        const cx = mob ? W * .5 : W * .74, cy = mob ? H * .34 : H * .52;
-        c.fillStyle = '#1a00a8'; c.beginPath(); c.arc(cx, cy, R + ch * .7, 0, 7); c.fill();
-        const rot = t * .22 + tour, cr = Math.cos(rot), sr = Math.sin(rot), ct = Math.cos(incl), st = Math.sin(incl);
-        const NL = Math.round(2 * R / ch), NC = Math.round(Math.PI * R / cw);
-        seaux.forEach(s => { s.length = 0; });
-        const x0 = Math.floor((cx - R) / cw), x1 = Math.ceil((cx + R) / cw), y0 = Math.floor((cy - R) / ch), y1 = Math.ceil((cy + R) / ch);
-        for (let j = y0; j <= y1; j++) {
-          const py = j * ch + ch / 2, dy = (py - cy) / R;
-          for (let i = x0; i <= x1; i++) {
-            const px = i * cw + cw / 2, dx = (px - cx) / R, d2 = dx * dx + dy * dy;
-            if (d2 > 1) continue;
-            const dz = Math.sqrt(1 - d2);
-            const y2 = dy * ct - dz * st, z2 = dy * st + dz * ct;
-            const x3 = dx * cr + z2 * sr, z3 = -dx * sr + z2 * cr;
-            const lat = Math.asin(Math.max(-1, Math.min(1, y2))), lon = Math.atan2(x3, z3);
-            const rang = Math.floor((lat / Math.PI + .5) * NL);
-            const idx = Math.floor((lon / (2 * Math.PI) + .5) * NC) + rang * 11;
-            let car = TXT[((idx % TXT.length) + TXT.length) % TXT.length];
-            if (Math.random() < .012) car = BRUIT[(Math.random() * BRUIT.length) | 0];
-            if (car === ' ') continue;
-            const lum = Math.max(0, dx * L[0] + dy * L[1] + dz * L[2]);
-            seaux[Math.min(5, Math.floor((.1 + .9 * lum) * 6))].push(car, px, py);
-          }
+        const S = mob ? Math.min(W * .62, H * .34) : Math.min(H * .5, W * .3);
+        const cx = (mob ? W * .5 : W * .74) + px * 14, cy = (mob ? H * .3 : H * .5) + py * 14;
+        /* la barre oblique, en bleu foncé derrière */
+        const bx = cx + S * .55 - px * 10, bh = S * 1.55, bw = S * .2, inc = S * .38;
+        c.fillStyle = '#0d0070';
+        c.beginPath(); c.moveTo(bx - inc, cy + bh / 2); c.lineTo(bx - inc + bw, cy + bh / 2); c.lineTo(bx + inc + bw, cy - bh / 2); c.lineTo(bx + inc, cy - bh / 2); c.closePath(); c.fill();
+        /* les blocs du signe : ils se transforment un par un */
+        const motif = SIGNES[actif].px, cote = S / N, x0 = cx - S / 2, y0 = cy - S / 2;
+        const glitch = Math.floor(t / 2.6), gl = Math.floor(hache(glitch, 7) * N * N), flash = (t % 2.6) < .12;
+        c.fillStyle = ROUGE;
+        for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+          const q = j * N + i;
+          let cible = motif[j][i] === '#' ? 1 : 0;
+          if (flash && !reduce && (q === gl || q === (gl * 7 + 3) % (N * N))) cible = 1 - cible;
+          const pret = reduce || t - depuis > hache(i + 31, j + actif * 13) * .45;
+          if (pret) cellules[q] += (cible - cellules[q]) * (reduce ? 1 : Math.min(1, dt * 14));
+          const v = cellules[q];
+          if (v < .02) continue;
+          const s = cote * v + .6;
+          c.fillRect(x0 + i * cote + (cote - s) / 2, y0 + j * cote + (cote - s) / 2, s, s);
         }
-        c.font = `500 ${fs}px "Geist Mono", monospace`; c.textAlign = 'center'; c.textBaseline = 'middle';
-        seaux.forEach((s, b) => {
-          c.fillStyle = 'rgba(241,238,231,' + ((b + 1) / 6).toFixed(2) + ')';
-          for (let k = 0; k < s.length; k += 3) c.fillText(s[k], s[k + 1], s[k + 2]);
-        });
+        /* l'étiquette et les petits carrés d'index */
+        c.font = '400 12px "Geist Mono", monospace'; c.textBaseline = 'top'; c.textAlign = 'left';
+        c.fillText(('[ ' + SIGNES[actif].nom + ' ]').toUpperCase(), x0, y0 + S + 22);
+        if (!mob) {
+          const ix = W - 26, iy = H / 2 - SIGNES.length * 9;
+          SIGNES.forEach((_, i) => {
+            c.strokeStyle = ROUGE; c.lineWidth = 1;
+            if (i === actif) c.fillRect(ix, iy + i * 18, 9, 9); else c.strokeRect(ix + .5, iy + i * 18 + .5, 8, 8);
+          });
+        }
       };
-      ajouteActeur(services, dessine, 20);
+      ajouteActeur(services, dessine, 40);
 
       /* … puis le noir se défait en morceaux de crème */
       const dcv = services.querySelector('.dissout canvas');
